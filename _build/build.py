@@ -140,14 +140,20 @@ LAYOUT = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Google Analytics -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-19TCKCQLK7"></script>
+<!-- Google Analytics: no cookies until the visitor accepts them (consent.js asks) -->
 <script>
 window.dataLayer = window.dataLayer || [];
 function gtag() {{ dataLayer.push(arguments); }}
+(function () {{
+  var granted = false;
+  try {{ granted = localStorage.getItem("cookie-consent") === "granted"; }} catch (e) {{}}
+  gtag("consent", "default", {{ ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: granted ? "granted" : "denied" }});
+}})();
 gtag("js", new Date());
 gtag("config", "G-19TCKCQLK7");
 </script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-19TCKCQLK7"></script>
+<script defer src="/consent.js"></script>
 <title>{title}</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{url}">

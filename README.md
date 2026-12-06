@@ -53,6 +53,13 @@ Screenshots come from a Studio site with invented demo data. The Open Graph card
 `assets/og/` and `apple-touch-icon.png` are rendered from `_build/og.html` with Playwright:
 `node _build/og.js`.
 
+## Analytics and cookies
+
+Every page loads Google Analytics (G-19TCKCQLK7) in Google's consent mode, from the layout in
+`_build/build.py`: nothing is stored until the visitor accepts. `consent.js` asks once (Accept or
+Reject), keeps the answer in the browser and adds a *Cookie settings* button to the footer. The same
+file serves divengine.org.
+
 ## License
 
 Content © Divengine Software Solutions. Divengine Studio itself is free software under the GNU GPL v3.
