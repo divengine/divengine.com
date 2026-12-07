@@ -3,5 +3,6 @@
 export {
   WebGLRenderer, Scene, Color, PerspectiveCamera, HemisphereLight, DirectionalLight, PointLight,
   MeshLambertMaterial, MeshBasicMaterial, Mesh, Group, BoxGeometry, ConeGeometry, CylinderGeometry,
-  SphereGeometry, Vector2, Vector3, Raycaster, SRGBColorSpace,
+  SphereGeometry, Vector2, Vector3, Raycaster, SRGBColorSpace, InstancedMesh, Object3D, CanvasTexture,
+  PlaneGeometry, CircleGeometry, IcosahedronGeometry, Fog, MeshPhongMaterial, PCFSoftShadowMap,
 } from "three";
