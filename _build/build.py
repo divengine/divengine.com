@@ -124,7 +124,8 @@ def campus(lang, pages):
   <nav class="campus-links" aria-label="{html.escape(ui['explore'])}"><span>{html.escape(ui['explore'])}:</span><ul>{"".join(links)}</ul></nav>
   <script type="application/json" class="campus-data">{blob}</script>
 </div>
-<script src="/assets/js/campus.js" defer></script>"""
+<script src="/assets/js/campus.js" defer></script>
+<script type="module" src="/assets/js/campus3d.js"></script>"""
 
 
 def art(spec):

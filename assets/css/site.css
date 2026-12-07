@@ -247,6 +247,12 @@ section { padding: 88px 0; }
 @keyframes campus-step { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
 @keyframes campus-bob { from { transform: translateY(0); } to { transform: translateY(-1px); } }
 @keyframes campus-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+/* Campus v0.2 (assets/js/campus3d.js, experiment): a WebGL canvas over the SVG campus, with its own controls */
+.campus-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+.campus-label { z-index: 1; }
+.campus.is-3d .campus-svg, .campus.is-3d .campus-static, .campus.is-3d > .campus-bar, .campus.is-3d > .campus-scenes { display: none; }
+.campus3d-ui { display: flex; flex-direction: column; gap: 0.75rem; }
+.campus3d-ui .campus-scenes button { font-weight: 600; }
 @media (max-width: 560px) {
   .campus-signs { display: none; }
   .campus-label { font-size: 0.7rem; }

@@ -352,7 +352,10 @@
     let waiters = [];
     let tweens = [];
     let run = 0;
-    const playing = () => !paused && onScreen && tabShown && !reduced.matches;
+    let stopped = false;
+    const playing = () => !stopped && !paused && onScreen && tabShown && !reduced.matches;
+    // The 3D campus (assets/js/campus3d.js, an experiment) calls this when it takes over the stage
+    root.campusStop = () => { stopped = true; run++; tweens = []; waiters = []; };
 
     const tick = (ts) => {
       frame = 0;

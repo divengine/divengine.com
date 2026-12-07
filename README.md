@@ -89,6 +89,40 @@ Weight of the home page (gzip): HTML 6 KB, CSS 5 KB, campus.js 9 KB, static camp
 site.js and consent.js 3 KB, fonts 115 KB (shared by every page), plus Google Analytics. Not measured in a
 browser: load time, frame rate and behaviour on phones and modest computers are still to be checked.
 
+## Campus v0.2: a vertical slice in 3D (branch campus-v02-3d, not published)
+
+A small prototype to compare a real 3D scene with the SVG campus (v0.1), on the English home page only.
+It covers one building, the Science Lab, and one short sequence (about 29 seconds, in a loop): the
+camera leaves the campus map for the lab, the lab opens (its front walls fade and its roof lifts), two
+students wire a battery, a switch and a lamp, close the switch and the lamp lights up; then the lab
+closes and the camera returns to the map. "Visit the lab" (or a click on the lab) and "Back to the map"
+jump in the sequence, Pause stops it, and the caption links to Youth Development.
+
+- `assets/js/campus3d.js`: the scene, the sequence and the controls. It reads the same campus data as
+  v0.1 (spaces, sizes, heights, roof colours, paths, people). Models are original low-poly shapes built in
+  code (boxes, cylinders, cones, spheres); no model files.
+- `assets/vendor/three/three-campus.min.js`: Three.js 0.187.0 (MIT, `assets/vendor/three/LICENSE`),
+  bundled with only the classes the scene uses (`_build/three/entry.js`). Rebuild it with
+  `sh _build/three/build.sh` (needs node and npm; works in `~/.cache`, installs nothing in the repo).
+- v0.1 stays as the reference and the fallback: the SVG campus loads first, as before. The 3D scene loads
+  only if WebGL works, prefers-reduced-motion is off and the campus is on screen, then waits for an idle
+  moment, stops the SVG tour and takes over the stage. If Three.js fails to load or the WebGL context is
+  lost, the SVG campus is shown again. `?campus=svg` keeps v0.1. Like v0.1, it runs only on screen and in
+  a visible tab; on phones and modest computers it drops antialiasing and limits the pixel ratio.
+- To try it locally: `git switch campus-v02-3d`, then `python3 -m http.server 8000` in the repository's
+  folder, and open http://localhost:8000/ (and http://localhost:8000/?campus=svg for v0.1).
+
+Weight (gzip), what the campus adds to the home page: v0.1 about 24 KB (HTML, CSS, campus.js, the static
+picture); v0.2 another 142 KB on top (campus3d.js 7 KB, Three.js 135 KB), loaded after the page and only
+when the 3D scene is used. Not measured: frame time, load time, memory and behaviour on phones; no browser
+was run for this prototype, so manual QA is pending and nothing is claimed about smoothness.
+
+Reversible decisions: Three.js rather than raw WebGL (raw WebGL would save most of the 135 KB but cost far
+more code for lights, cameras and picking); geometry in code rather than glTF models (no loader, no
+assets, but limited detail); the walls fade instead of a cutaway shader; the 3D scene replaces the SVG
+stage instead of sitting next to it. Removing v0.2 means removing `campus3d.js`, `assets/vendor/three/`,
+`_build/three/` and the module script line in `_build/build.py`.
+
 ## Analytics, cookies and privacy
 
 Every page loads Google Analytics (G-19TCKCQLK7) in Google's consent mode: no Analytics cookie is
