@@ -1,0 +1,70 @@
+{
+ "label": "Interactive concept demo: not an operational institute",
+ "profile": {
+  "name": "Maya",
+  "age": 15,
+  "note": "Example learner, not a real person",
+  "goal": "Learn the logic behind programs: how a program decides"
+ },
+ "spaces": {
+  "hall": {
+   "purpose": "Where every learner starts: a first conversation, a few small problems to find a starting point, and goals written down together.",
+   "status": "preview"
+  },
+  "library": {
+   "purpose": "Reading, videos and references chosen for each learning path, from first programming books to research papers.",
+   "status": "preview"
+  },
+  "mentoring": {
+   "purpose": "Conversations with a mentor: choosing a direction in computing, planning research, a thesis or a project, and adjusting the plan.",
+   "status": "preview"
+  },
+  "lab": {
+   "purpose": "Experiments where programming meets the physical world: circuits, sensors and the programs that control them.",
+   "status": "available",
+   "activities": ["lamp-logic"]
+  },
+  "garden": {
+   "purpose": "Computational thinking for young children: patterns, sequences and first steps with technology, with their parents.",
+   "status": "preview"
+  },
+  "workshop": {
+   "purpose": "Programming and technology skills for adults and professionals, practised on real tasks.",
+   "status": "preview"
+  },
+  "consulting": {
+   "purpose": "Where organizations will meet experts: a first consultation to understand a need and agree the scope of training or advice.",
+   "status": "preview"
+  },
+  "forum": {
+   "purpose": "Where learners present their projects and receive feedback from mentors and peers.",
+   "status": "preview"
+  }
+ },
+ "activities": {
+  "lamp-logic": {
+   "space": "lab",
+   "title": "The lamp that decides",
+   "skill": "Using conditions to make a program decide",
+   "statement": "The lab's lamp is controlled by a small program with two inputs. It should turn on only when it is dark and someone is in the room. Choose the logical operator that makes the program decide correctly, try it, then check it against the four test cases.",
+   "inputs": [
+    { "id": "dark", "label": "It is dark", "yes": "Dark", "no": "Light" },
+    { "id": "presence", "label": "Someone is in the room", "yes": "Someone", "no": "Nobody" }
+   ],
+   "operators": {
+    "AND": "true only when both inputs are true",
+    "OR": "true when at least one input is true",
+    "XOR": "true when exactly one input is true, never both"
+   },
+   "target": "AND",
+   "cases": [[false, false], [false, true], [true, false], [true, true]],
+   "explain": {
+    "false,false": "When it is light and the room is empty, your program turns the lamp on. Nobody needs light there.",
+    "false,true": "When someone is in the room but it is still light, your program turns the lamp on. Daylight is enough.",
+    "true,false": "When it is dark but nobody is in the room, your program turns the lamp on. The light would be wasted.",
+    "true,true": "When it is dark and someone is in the room, your program leaves the lamp off. That is exactly when it is needed."
+   },
+   "success": "All four cases pass: with AND, the lamp turns on only when it is dark and someone is in the room. This is one piece of evidence for the skill, not proof that it is mastered: a mentor would look at more of your work before saying that."
+  }
+ }
+}

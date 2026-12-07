@@ -80,6 +80,20 @@ TEXT = {
 
 ART_SIZES = {"hero": (640, 540)}
 CAMPUS = ROOT / "_build" / "campus.json"
+DEMO = ROOT / "_build" / "demo.json"
+
+
+def demo(lang, pages):
+    """The demo's catalog for assets/js/demo/: the campus (spaces with the page each one belongs to, spots,
+    paths, people) and _build/demo.json (profile, purposes and status of the spaces, activities)."""
+    data = json.loads(CAMPUS.read_text(encoding="utf-8"))
+    spaces = [{**s, "name": {lang: s["name"][lang]}, "href": pages[(lang, s["page"])]["path"],
+               "pageName": pages[(lang, s["page"])]["crumb"]} for s in data["spaces"]]
+    live = {"campus": {"lang": lang, "grid": data["grid"], "spaces": spaces, "spots": data["spots"],
+                       "paths": data["paths"], "people": data["people"]},
+            "demo": json.loads(DEMO.read_text(encoding="utf-8"))}
+    blob = json.dumps(live, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f'<script type="application/json" id="demo-data">{blob}</script>'
 
 
 def campus(lang, pages):
@@ -165,6 +179,8 @@ def expand(meta, pages):
     body = re.sub(r"\{\{mail:([^}]+)\}\}", lambda m: html.escape(mailto(m.group(1)), quote=True), body)
     body = re.sub(r"\{\{link:([a-z0-9-]+)\}\}", lambda m: pages[(lang, m.group(1))]["path"], body)
     body = body.replace("{{email}}", EMAIL)
+    if "{{demo}}" in body:
+        body = body.replace("{{demo}}", demo(lang, pages))
     if "{{campus}}" in body:
         body = body.replace("{{campus}}", campus(lang, pages))
     left = re.findall(r"\{\{[^}]*\}\}", body)
@@ -331,7 +347,13 @@ def render(meta, pages):
         t=t, home=pages[(lang, "home")]["path"], menu=menu, contact=pages[(lang, "contact")]["path"],
         contact_current=' aria-current="page"' if key == "contact" else "", switch=t["switch"],
         switch_href=other["path"] if many else "", body=expand(meta, pages), areas=areas, institute=institute, email=EMAIL)
-    if not many:
+    if meta.get("layout") == "app":
+        # An application page (the demo): its own interface, no site menu or footer
+        head = head.replace('<link rel="stylesheet" href="/assets/css/site.css">',
+                            '<link rel="stylesheet" href="/assets/css/site.css">\n<link rel="stylesheet" href="/assets/css/demo.css">')
+        body = '<body class="app">\n<a class="skip" href="#demo-panel">%s</a>\n<main id="main">\n%s\n</main>\n</body>\n</html>\n' % (
+            html.escape(t["skip"]), expand(meta, pages))
+    elif not many:
         # One language: no language switch in the menu or the footer.
         body = re.sub(r'\n\s*<a class="lang" [^\n]*</a>', "", body)
         body = re.sub(r'\n\s*<li><a href="" hreflang[^\n]*</li>', "", body)

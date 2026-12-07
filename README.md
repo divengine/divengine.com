@@ -171,6 +171,60 @@ Reversible decisions:
 Removing the 3D scene means removing `campus3d.js`, `_build/campus3d-check.mjs`, `assets/vendor/three/`,
 `_build/three/` and the module script line in `_build/build.py`.
 
+## Demo v0.1: the first walk through the institute (/demo/)
+
+An interactive concept demo, linked from the home page ("Explore the virtual campus"). It is labelled on
+every screen as an interactive concept demo, not an operational institute. The visitor enters as an
+example learner (Maya, 15, not a real person) and does the whole walk on their own, without an account:
+
+1. choose a place on the campus, by pointer on the 3D campus or in the HTML list of the eight places;
+2. read its panel: name, purpose and status (only the Science Lab is available; the others are Preview);
+3. enter the Science Lab and open its activity, "The lamp that decides": `lamp = dark ? presence`;
+4. choose AND, OR or XOR and try the program with the two inputs, while the lab in 3D follows (the light
+   dims when it is dark, the students leave when nobody is there, the lamp lights when the program says so);
+5. check the four test cases (deterministic) and read the feedback, which explains the first failing case;
+6. find each attempt in the journal, as demonstration evidence (one exercise is evidence, not mastery);
+7. go back to the campus.
+
+Help explains the controls, and Reset starts again. There is no currency, XP, ranking or prize, and nothing
+is stored or sent: the state lives in the tab's memory.
+
+Layers, so that each can be replaced on its own:
+- catalog: `_build/demo.json` (profile, purposes and status of the spaces, the activity with its cases and
+  explanations) plus `_build/campus.json`. `_build/build.py` inlines both in `/demo/` (`{{demo}}`), and the
+  page uses the "app" layout: no site menu or footer.
+- adapter: `assets/js/demo/adapter.js`, simulated data. Its contract is the seam for a future service:
+  `load()` gives profile, spaces and activities; `recordAttempt(attempt)` gives a journal entry; `reset()`.
+  It is not tied to any backend.
+- rules: `assets/js/demo/rules.js`, a closed list of operators (no code is executed) and `check()`.
+- session: `assets/js/demo/session.js`. State (view, space, activity, operator, inputs, result, journal),
+  actions (`enter`, `select`, `enterSpace`, `openActivity`, `setInput`, `setOperator`, `check`,
+  `backToLab`, `backToCampus`, `reset`) and events (`view`, `select`, `try`, `check`, `journal`, `reset`).
+- views: `assets/js/demo/view3d.js` and `view2d.js`, with the same interface; `app.js` wires them to the HTML.
+  - The 3D view reuses the v0.3 campus through `assets/js/campus-scene.js`, which the home page's hero
+    uses too. The camera is the visitor's: drag, or Turn, Zoom and Whole campus. It draws only when
+    something changes, and frees the renderer and its WebGL context when the page is left. Under reduced
+    motion, camera moves are instant.
+  - Without WebGL, or if the 3D view fails, the 2D view shows the campus picture and a small lab in CSS, and
+    the same flow works.
+  - Every control is HTML: keyboard, focus moved to the panel's heading on each step, dialogs that close
+    with Escape.
+
+Checks, without a browser:
+- `node _build/demo-check.mjs`: the catalog, the rules and the whole flow through the session.
+- During development, the whole page was also walked in jsdom (a DOM emulation, 2D view, and the fallback
+  when 3D cannot start), and the 3D view was driven with a stub renderer (selection, lab, light, camera,
+  picking, dispose).
+
+Weight (gzip):
+- with the 3D view, about 172 KB: page 4 KB, CSS 9 KB, demo scripts 12 KB, campus-scene.js 11 KB, Three.js
+  137 KB;
+- with the 2D view, about 27 KB;
+- plus the fonts (115 KB, shared with the site) and the consent banner.
+
+Expected costs: one WebGL context, about 230 draw objects and 22,000 triangles per frame, drawn only on
+change. Frame time and behaviour on phones were not measured.
+
 ## Analytics, cookies and privacy
 
 Every page loads Google Analytics (G-19TCKCQLK7) in Google's consent mode: no Analytics cookie is

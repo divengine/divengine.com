@@ -1,0 +1,158 @@
+<!doctype html>
+<!-- Built by _build/build.py from _build/pages/en/demo.html: edit that file, not this one. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Google Analytics: no cookies until the visitor accepts them (consent.js asks) -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+(function () {
+  var granted = false;
+  try { granted = localStorage.getItem("cookie-consent") === "granted"; } catch (e) {}
+  gtag("consent", "default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: granted ? "granted" : "denied" });
+})();
+gtag("js", new Date());
+gtag("config", "G-19TCKCQLK7");
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-19TCKCQLK7"></script>
+<script defer src="/consent.js"></script>
+<title>Virtual campus demo: Divengine Virtual Institute</title>
+<meta name="description" content="An interactive concept demo of Divengine Virtual Institute&#x27;s campus: explore the eight places, go into the Science Lab and solve a programming-logic activity as an example learner. Not an operational institute.">
+<link rel="canonical" href="https://divengine.com/demo/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#142846">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Divengine Virtual Institute">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Virtual campus demo: Divengine Virtual Institute">
+<meta property="og:description" content="An interactive concept demo of Divengine Virtual Institute&#x27;s campus: explore the eight places, go into the Science Lab and solve a programming-logic activity as an example learner. Not an operational institute.">
+<meta property="og:url" content="https://divengine.com/demo/">
+<meta property="og:image" content="https://divengine.com/assets/img/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Divengine Virtual Institute: Beyond courses. Beyond classrooms.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Virtual campus demo: Divengine Virtual Institute">
+<meta name="twitter:description" content="An interactive concept demo of Divengine Virtual Institute&#x27;s campus: explore the eight places, go into the Science Lab and solve a programming-logic activity as an example learner. Not an operational institute.">
+<meta name="twitter:image" content="https://divengine.com/assets/img/og-en.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="privacy-policy" href="/privacy/">
+<link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css">
+<link rel="stylesheet" href="/assets/css/demo.css">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "EducationalOrganization",
+   "@id": "https://divengine.com/#org",
+   "name": "Divengine Virtual Institute",
+   "url": "https://divengine.com/",
+   "logo": "https://divengine.com/apple-touch-icon.png",
+   "email": "contact@divengine.com",
+   "description": "Divengine Virtual Institute is an online institute for computer science and information technology, now in development: computational thinking, programming, university mentoring in computing and technology consulting, with an interactive campus, personal learning paths and guidance.",
+   "parentOrganization": {
+    "@type": "Organization",
+    "name": "Divengine",
+    "url": "https://divengine.org/"
+   }
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://divengine.com/#site",
+   "name": "Divengine Virtual Institute",
+   "url": "https://divengine.com/",
+   "inLanguage": [
+    "en"
+   ],
+   "publisher": {
+    "@id": "https://divengine.com/#org"
+   }
+  },
+  {
+   "@type": "WebPage",
+   "name": "Virtual campus demo: Divengine Virtual Institute",
+   "url": "https://divengine.com/demo/",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://divengine.com/#site"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://divengine.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Virtual campus demo",
+     "item": "https://divengine.com/demo/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="app">
+<a class="skip" href="#demo-panel">Skip to content</a>
+<main id="main">
+<div class="demo" id="demo">
+  <header class="demo-bar">
+    <a class="demo-home" href="/"><img src="/assets/img/mark.svg" alt="" width="30" height="28"><span>Back to divengine.com</span></a>
+    <p class="demo-label">Interactive concept demo: not an operational institute</p>
+    <div class="demo-learner" id="demo-learner"></div>
+    <div class="demo-tools">
+      <button type="button" id="demo-journal-open" hidden>Journal <span class="demo-count" id="demo-journal-count">0</span></button>
+      <button type="button" id="demo-help-open" hidden>Help</button>
+      <button type="button" id="demo-reset" hidden>Reset</button>
+    </div>
+  </header>
+  <div class="demo-main">
+    <section class="demo-view" aria-label="Campus view">
+      <div class="demo-stage" id="demo-stage"><p class="demo-loading">The campus needs JavaScript. <a href="/">Back to divengine.com</a></p></div>
+      <div class="demo-camera" id="demo-camera" role="group" aria-label="Camera" hidden>
+        <button type="button" data-cam="left">Turn left</button>
+        <button type="button" data-cam="right">Turn right</button>
+        <button type="button" data-cam="in">Zoom in</button>
+        <button type="button" data-cam="out">Zoom out</button>
+        <button type="button" data-cam="overview">Whole campus</button>
+      </div>
+    </section>
+    <section class="demo-panel" id="demo-panel" aria-live="polite"></section>
+  </div>
+  <nav class="demo-places" id="demo-places" aria-label="Places on the campus" hidden></nav>
+  <dialog class="demo-dialog" id="demo-journal" aria-labelledby="demo-journal-title">
+    <h2 id="demo-journal-title">Journal</h2>
+    <p class="demo-muted">Demonstration evidence of this visit, kept only in this tab: not a real record.</p>
+    <div id="demo-journal-list"></div>
+    <p class="demo-skillnote" id="demo-journal-skill"></p>
+    <div class="demo-actions"><button type="button" class="demo-primary" data-action="back-campus">Back to the campus</button><button type="button" data-action="close">Close</button></div>
+  </dialog>
+  <dialog class="demo-dialog" id="demo-help" aria-labelledby="demo-help-title">
+    <h2 id="demo-help-title">How this demo works</h2>
+    <ul>
+      <li>Choose a place on the map or in the list of places. Drag the map to look around, or use the camera buttons.</li>
+      <li>The Science Lab is the one place with an activity: enter it, open the activity, choose an operator, try it and check it against the four test cases.</li>
+      <li>Every check is saved in the journal, in this tab only. Reset starts the visit again.</li>
+      <li>Everything works with the keyboard: Tab moves between controls, Enter or Space uses them, Escape closes a window like this one.</li>
+    </ul>
+    <p class="demo-muted">This is a concept demo of an institute in development. Maya is an example learner; nothing is stored or sent.</p>
+    <div class="demo-actions"><button type="button" class="demo-primary">Close</button></div>
+  </dialog>
+  <script type="application/json" id="demo-data">{"campus":{"lang":"en","grid":12,"spaces":[{"id":"hall","at":[4.5,4.5],"size":[2,2],"h":54,"roof":"#142846","page":"approach","name":{"en":"Welcome Hall"},"href":"/approach/","pageName":"Our approach"},{"id":"library","at":[1.5,1.5],"size":[2,2],"h":60,"roof":"#0C0F16","page":"approach","name":{"en":"Library"},"href":"/approach/","pageName":"Our approach"},{"id":"mentoring","at":[0,4],"size":[2,2],"h":40,"roof":"#3D5A87","page":"mentoring","name":{"en":"Mentoring Studio"},"href":"/mentoring/","pageName":"Academic Mentoring"},{"id":"lab","at":[4,0],"size":[2,2],"h":46,"roof":"#5A6A84","page":"youth","name":{"en":"Science Lab"},"href":"/youth/","pageName":"Youth Development"},{"id":"garden","at":[1.5,7.5],"size":[3,3],"h":0,"kind":"garden","page":"early-learning","name":{"en":"Discovery Garden"},"href":"/early-learning/","pageName":"Early Learning"},{"id":"workshop","at":[8,2],"size":[2,2],"h":36,"roof":"#3A465B","page":"enterprise","name":{"en":"Skills Workshop"},"href":"/enterprise/","pageName":"Enterprise Consulting"},{"id":"consulting","at":[9.75,5.25],"size":[2,2],"h":44,"roof":"#142846","page":"enterprise","name":{"en":"Consulting House"},"href":"/enterprise/","pageName":"Enterprise Consulting"},{"id":"forum","at":[5,9.5],"size":[3,2],"h":10,"kind":"forum","page":"about","name":{"en":"Project Forum"},"href":"/about/","pageName":"About"}],"spots":{"gate":[11.6,11.6],"plaza":[8,8]},"paths":[["gate","plaza","hall"],["plaza","garden"],["plaza","forum"],["plaza","consulting"],["plaza","workshop"],["hall","library"],["hall","mentoring"],["hall","lab"]],"people":[{"id":"p1","age":"child","skin":"#8D5524","hair":"#1E1A18","style":"curly","shirt":"#8FA6CC"},{"id":"p2","age":"child","skin":"#F1C9A0","hair":"#4A3326","style":"bun","shirt":"#3D5A87"},{"id":"p3","age":"child","skin":"#B97A4B","hair":"#1E1A18","style":"short","shirt":"#5A6A84"},{"id":"p4","age":"teen","skin":"#D9A066","hair":"#1E1A18","style":"long","shirt":"#3D5A87"},{"id":"p5","age":"teen","skin":"#5A3825","hair":"#1E1A18","style":"short","shirt":"#142846"},{"id":"p6","age":"teen","skin":"#B97A4B","hair":"#5A6A84","style":"hijab","shirt":"#3A465B"},{"id":"p7","age":"adult","skin":"#F1C9A0","hair":"#4A3326","style":"short","shirt":"#0C0F16"},{"id":"p8","age":"adult","skin":"#8D5524","hair":"#1E1A18","style":"bun","shirt":"#5A6A84"},{"id":"p9","age":"adult","skin":"#D9A066","hair":"#1E1A18","style":"long","shirt":"#8FA6CC"},{"id":"p10","age":"adult","skin":"#5A3825","hair":"#1E1A18","style":"curly","shirt":"#3D5A87"},{"id":"p11","age":"senior","skin":"#B97A4B","hair":"#C8D0DB","style":"short","shirt":"#142846","glasses":true},{"id":"p12","age":"senior","skin":"#F1C9A0","hair":"#C8D0DB","style":"bun","shirt":"#3A465B","glasses":true}]},"demo":{"label":"Interactive concept demo: not an operational institute","profile":{"name":"Maya","age":15,"note":"Example learner, not a real person","goal":"Learn the logic behind programs: how a program decides"},"spaces":{"hall":{"purpose":"Where every learner starts: a first conversation, a few small problems to find a starting point, and goals written down together.","status":"preview"},"library":{"purpose":"Reading, videos and references chosen for each learning path, from first programming books to research papers.","status":"preview"},"mentoring":{"purpose":"Conversations with a mentor: choosing a direction in computing, planning research, a thesis or a project, and adjusting the plan.","status":"preview"},"lab":{"purpose":"Experiments where programming meets the physical world: circuits, sensors and the programs that control them.","status":"available","activities":["lamp-logic"]},"garden":{"purpose":"Computational thinking for young children: patterns, sequences and first steps with technology, with their parents.","status":"preview"},"workshop":{"purpose":"Programming and technology skills for adults and professionals, practised on real tasks.","status":"preview"},"consulting":{"purpose":"Where organizations will meet experts: a first consultation to understand a need and agree the scope of training or advice.","status":"preview"},"forum":{"purpose":"Where learners present their projects and receive feedback from mentors and peers.","status":"preview"}},"activities":{"lamp-logic":{"space":"lab","title":"The lamp that decides","skill":"Using conditions to make a program decide","statement":"The lab's lamp is controlled by a small program with two inputs. It should turn on only when it is dark and someone is in the room. Choose the logical operator that makes the program decide correctly, try it, then check it against the four test cases.","inputs":[{"id":"dark","label":"It is dark","yes":"Dark","no":"Light"},{"id":"presence","label":"Someone is in the room","yes":"Someone","no":"Nobody"}],"operators":{"AND":"true only when both inputs are true","OR":"true when at least one input is true","XOR":"true when exactly one input is true, never both"},"target":"AND","cases":[[false,false],[false,true],[true,false],[true,true]],"explain":{"false,false":"When it is light and the room is empty, your program turns the lamp on. Nobody needs light there.","false,true":"When someone is in the room but it is still light, your program turns the lamp on. Daylight is enough.","true,false":"When it is dark but nobody is in the room, your program turns the lamp on. The light would be wasted.","true,true":"When it is dark and someone is in the room, your program leaves the lamp off. That is exactly when it is needed."},"success":"All four cases pass: with AND, the lamp turns on only when it is dark and someone is in the room. This is one piece of evidence for the skill, not proof that it is mastered: a mentor would look at more of your work before saying that."}}}}</script>
+</div>
+<script type="module" src="/assets/js/demo/app.js"></script>
+</main>
+</body>
+</html>

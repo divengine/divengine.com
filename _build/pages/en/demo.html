@@ -1,0 +1,47 @@
+<!--{"key": "demo", "path": "/demo/", "nav": "Demo", "crumb": "Virtual campus demo", "title": "Virtual campus demo: Divengine Virtual Institute", "description": "An interactive concept demo of Divengine Virtual Institute's campus: explore the eight places, go into the Science Lab and solve a programming-logic activity as an example learner. Not an operational institute.", "layout": "app"}-->
+<div class="demo" id="demo">
+  <header class="demo-bar">
+    <a class="demo-home" href="{{link:home}}"><img src="/assets/img/mark.svg" alt="" width="30" height="28"><span>Back to divengine.com</span></a>
+    <p class="demo-label">Interactive concept demo: not an operational institute</p>
+    <div class="demo-learner" id="demo-learner"></div>
+    <div class="demo-tools">
+      <button type="button" id="demo-journal-open" hidden>Journal <span class="demo-count" id="demo-journal-count">0</span></button>
+      <button type="button" id="demo-help-open" hidden>Help</button>
+      <button type="button" id="demo-reset" hidden>Reset</button>
+    </div>
+  </header>
+  <div class="demo-main">
+    <section class="demo-view" aria-label="Campus view">
+      <div class="demo-stage" id="demo-stage"><p class="demo-loading">The campus needs JavaScript. <a href="{{link:home}}">Back to divengine.com</a></p></div>
+      <div class="demo-camera" id="demo-camera" role="group" aria-label="Camera" hidden>
+        <button type="button" data-cam="left">Turn left</button>
+        <button type="button" data-cam="right">Turn right</button>
+        <button type="button" data-cam="in">Zoom in</button>
+        <button type="button" data-cam="out">Zoom out</button>
+        <button type="button" data-cam="overview">Whole campus</button>
+      </div>
+    </section>
+    <section class="demo-panel" id="demo-panel" aria-live="polite"></section>
+  </div>
+  <nav class="demo-places" id="demo-places" aria-label="Places on the campus" hidden></nav>
+  <dialog class="demo-dialog" id="demo-journal" aria-labelledby="demo-journal-title">
+    <h2 id="demo-journal-title">Journal</h2>
+    <p class="demo-muted">Demonstration evidence of this visit, kept only in this tab: not a real record.</p>
+    <div id="demo-journal-list"></div>
+    <p class="demo-skillnote" id="demo-journal-skill"></p>
+    <div class="demo-actions"><button type="button" class="demo-primary" data-action="back-campus">Back to the campus</button><button type="button" data-action="close">Close</button></div>
+  </dialog>
+  <dialog class="demo-dialog" id="demo-help" aria-labelledby="demo-help-title">
+    <h2 id="demo-help-title">How this demo works</h2>
+    <ul>
+      <li>Choose a place on the map or in the list of places. Drag the map to look around, or use the camera buttons.</li>
+      <li>The Science Lab is the one place with an activity: enter it, open the activity, choose an operator, try it and check it against the four test cases.</li>
+      <li>Every check is saved in the journal, in this tab only. Reset starts the visit again.</li>
+      <li>Everything works with the keyboard: Tab moves between controls, Enter or Space uses them, Escape closes a window like this one.</li>
+    </ul>
+    <p class="demo-muted">This is a concept demo of an institute in development. Maya is an example learner; nothing is stored or sent.</p>
+    <div class="demo-actions"><button type="button" class="demo-primary">Close</button></div>
+  </dialog>
+  {{demo}}
+</div>
+<script type="module" src="/assets/js/demo/app.js"></script>
