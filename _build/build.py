@@ -249,7 +249,7 @@ BODY = """<body>
 <a class="skip" href="#main">{t[skip]}</a>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="{home}"><img src="/assets/img/mark.svg" alt="" width="40" height="37"><span><small>Divengine</small>Virtual Institute</span></a>
+    <a class="brand" href="{home}"><img src="/assets/img/mark.svg" alt="" width="40" height="37"><span><small>Divengine</small>Virtual Institute<span class="brand-desc">Computer Science &amp; Information Technology</span></span></a>
     <button class="menu-toggle" type="button" aria-controls="nav" aria-expanded="false"><span class="sr">{t[menu]}</span><span class="bars" aria-hidden="true"></span></button>
     <nav class="nav" id="nav" aria-label="{t[main_nav]}">
 {menu}
