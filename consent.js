@@ -3,9 +3,33 @@
 // script asks once, with Accept and Reject, keeps the answer and tells gtag. A "Cookie settings" button,
 // added to the page's footer, asks again. The same file serves divengine.org and divengine.com. Nothing here sets a cookie by itself; until the visitor accepts,
 // Google Analytics stores no cookie. No dependencies; the styles travel with the script so that every page
-// gets the same notice whatever its stylesheet.
+// gets the same notice whatever its stylesheet (a site can set the --cc-* colours). The notice speaks Dutch
+// on pages whose <html lang> is nl, and links to the page's <link rel="privacy-policy"> when it has one.
 (() => {
   const KEY = "cookie-consent";
+  const TEXT = {
+    en: {
+      label: "Cookie consent",
+      ask:
+        "May we use Google Analytics cookies to count visits and see which pages are read? " +
+        "Nothing is stored unless you accept, and you can change your mind under Cookie settings, at the foot of every page.",
+      more: "Privacy statement",
+      accept: "Accept",
+      reject: "Reject",
+      settings: "Cookie settings",
+    },
+    nl: {
+      label: "Toestemming voor cookies",
+      ask:
+        "Mogen we cookies van Google Analytics gebruiken om bezoeken te tellen en te zien welke pagina's gelezen worden? " +
+        "Er wordt niets opgeslagen tenzij u accepteert, en u kunt uw keuze wijzigen via Cookie-instellingen, onderaan elke pagina.",
+      more: "Privacyverklaring",
+      accept: "Accepteren",
+      reject: "Weigeren",
+      settings: "Cookie-instellingen",
+    },
+  };
+  const t = TEXT[(document.documentElement.lang || "en").slice(0, 2).toLowerCase()] || TEXT.en;
 
   const read = () => {
     try {
@@ -41,14 +65,17 @@
   margin: 0 auto;
   padding: 16px 18px;
   border-radius: 14px;
-  border: 1px solid rgba(169, 183, 208, 0.35);
-  background: #0f1930;
-  color: #e6ecf5;
+  border: 1px solid var(--cc-border, rgba(169, 183, 208, 0.35));
+  background: var(--cc-bg, #0f1930);
+  color: var(--cc-text, #e6ecf5);
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
 .cc-notice p {
   margin: 0 0 12px;
+}
+.cc-notice a {
+  color: inherit;
 }
 .cc-actions {
   display: flex;
@@ -70,13 +97,13 @@
   font-weight: 600;
 }
 .cc-notice .cc-accept {
-  border-color: #8fb4ff;
-  background: #8fb4ff;
-  color: #0b1426;
+  border-color: var(--cc-accent, #8fb4ff);
+  background: var(--cc-accent, #8fb4ff);
+  color: var(--cc-accent-text, #0b1426);
 }
 .cc-notice button:focus-visible,
 .cc-settings:focus-visible {
-  outline: 2px solid #8fb4ff;
+  outline: 2px solid var(--cc-accent, #8fb4ff);
   outline-offset: 3px;
 }
 .cc-settings-wrap {
@@ -109,20 +136,25 @@
     notice = document.createElement("div");
     notice.className = "cc-notice";
     notice.setAttribute("role", "region");
-    notice.setAttribute("aria-label", "Cookie consent");
+    notice.setAttribute("aria-label", t.label);
     const text = document.createElement("p");
-    text.textContent =
-      "May we use Google Analytics cookies to count visits and see which pages are read? " +
-      "Nothing is stored unless you accept, and you can change your mind under Cookie settings, at the foot of every page.";
+    text.textContent = t.ask;
+    const policy = document.querySelector('link[rel="privacy-policy"]');
+    if (policy) {
+      const link = document.createElement("a");
+      link.href = policy.getAttribute("href");
+      link.textContent = t.more;
+      text.append(" ", link);
+    }
     const actions = document.createElement("div");
     actions.className = "cc-actions";
     const accept = document.createElement("button");
     accept.type = "button";
     accept.className = "cc-accept";
-    accept.textContent = "Accept";
+    accept.textContent = t.accept;
     const reject = document.createElement("button");
     reject.type = "button";
-    reject.textContent = "Reject";
+    reject.textContent = t.reject;
     accept.addEventListener("click", () => {
       save("granted");
       tell(true);
@@ -146,7 +178,7 @@
     const settings = document.createElement("button");
     settings.type = "button";
     settings.className = "cc-settings";
-    settings.textContent = "Cookie settings";
+    settings.textContent = t.settings;
     settings.addEventListener("click", () => ask(true));
     const row = document.querySelector("footer .footer-links, footer .footer-bottom");
     if (row) {

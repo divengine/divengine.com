@@ -1,142 +1,149 @@
 #!/usr/bin/env python3
-"""Builds the static site from _build/pages into the repository root.
+"""Builds divengine.com, the site of Divengine Virtual Institute, from _build/pages into the repository root.
 
-Each page is an HTML fragment whose first line is a JSON comment with its metadata:
-<!--{"path": "/process/", "title": "…", "description": "…", "nav": "process"}-->
+English lives at the root and Dutch under /nl/. Each page is an HTML fragment in _build/pages/<lang>/ whose
+first line is a JSON comment with its metadata:
+<!--{"key": "about", "path": "/about/", "nav": "About", "crumb": "About", "title": "...", "description": "..."}-->
+Pages with the same key in both languages are translations of each other (hreflang, language switch).
 
-The layout adds the head (SEO, Open Graph, JSON-LD), the header and the footer, and expands
-{{shot:name|alt text}} (a framed screenshot) and {{icon:name}} (an inline SVG icon). It also writes
-sitemap.xml. Run it after editing a page:  python3 _build/build.py
-Plain Python 3, no dependencies. The generated files are committed: the host serves them as they are.
+The layout adds the head (SEO, Open Graph, hreflang, JSON-LD, Analytics with consent), the header with the
+menu and language switch, and the footer. Inside a page:
+  {{art:name|alt text}}  an illustration from assets/img/art/name.svg (drawn by _build/art.py)
+  {{mail:subject}}       a mailto: link to the contact address with that subject
+  {{email}}              the contact address
+  {{link:key}}           the path of another page, in the same language
+It also writes the redirects from the old Divengine Studio paths (Studio now lives on divengine.org),
+404.html and sitemap.xml. Plain Python 3, no dependencies. The generated files are committed: GitHub Pages
+serves them as they are.   Run:  python3 _build/build.py
 """
 import html
 import json
 import pathlib
 import re
-import struct
+import urllib.parse
+import xml.sax.saxutils
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = ROOT / "_build" / "pages"
 SITE = "https://divengine.com"
-REPO = "https://github.com/divengine/studio"
-DOCS = "https://github.com/divengine/studio/wiki"
-LASTMOD = "2026-10-21"
+EMAIL = "contact@divengine.com"
+NAME = "Divengine Virtual Institute"
+LASTMOD = "2026-12-07"
+LANGS = ("en", "nl")
+# The Dutch text waits for a native speaker's review before the site is published (task 508).
+NL_REVIEWED = False
 
-NAV = [
-    ("product", "/product/", "Product"),
-    ("knowledge", "/knowledge/", "Knowledge"),
-    ("process", "/process/", "Process"),
-    ("quality", "/quality/", "Quality"),
-    ("code-and-data", "/code-and-data/", "Code & data"),
-    ("work", "/work/", "Work"),
-    ("about", "/about/", "About"),
-]
+# Old Divengine Studio paths, kept working: each one sends the visitor to the same page on divengine.org.
+# /about/ is not here: it is the institute's About page now, and every footer points to Studio's new home.
+STUDIO = "https://divengine.org/projects/studio/"
+REDIRECTS = ["product", "knowledge", "process", "quality", "code-and-data", "work", "get-studio"]
 
-ICONS = {
-    "layers": '<path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 16 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
-    "flow": '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6.5 8l4.3 7.6M17.5 8l-4.3 7.6"/>',
-    "link": '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
-    "check": '<path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>',
-    "board": '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
-    "code": '<path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="M13.5 4l-3 16"/>',
-    "database": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
-    "bot": '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/>',
-    "book": '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5v-17Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>',
-    "diagram": '<rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M6.5 9v4.5a1.5 1.5 0 0 0 1.5 1.5h6"/>',
-    "shield": '<path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
-    "server": '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
-    "open": '<circle cx="12" cy="12" r="9"/><path d="M12 7a5 5 0 1 0 5 5"/>',
-    "drupal": '<path d="M12 2c1 3 6 5 6 11a6 6 0 0 1-12 0c0-6 5-8 6-11Z"/><path d="M9 15c1.5 1.5 4.5 1.5 6 0"/>',
-    "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    "chat": '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/>',
-    "milestone": '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
-    "git": '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 3-3 4-7 4.5"/>',
+MENU = ["about", "approach", "early-learning", "youth", "mentoring", "enterprise"]
+
+TEXT = {
+    "en": {
+        "skip": "Skip to content",
+        "menu": "Menu",
+        "main_nav": "Main",
+        "contact": "Contact",
+        "home": "Home",
+        "switch": ("nl", "NL", "Nederlands"),
+        "status": "A new educational initiative, now in development",
+        "tagline": "Beyond courses. Beyond classrooms.",
+        "about_blurb": "Personal growth, guided learning and meaningful progress, beyond the walls of a classroom.",
+        "areas": "Areas",
+        "institute": "Institute",
+        "write": "Write to us",
+        "parent": 'A <a href="https://divengine.org/">Divengine</a> initiative.',
+        "studio": 'Looking for Divengine Studio? It now lives at <a href="https://divengine.org/projects/studio/">divengine.org</a>.',
+    },
+    "nl": {
+        "skip": "Naar de inhoud",
+        "menu": "Menu",
+        "main_nav": "Hoofdmenu",
+        "contact": "Contact",
+        "home": "Home",
+        "switch": ("en", "EN", "English"),
+        "status": "Een nieuw educatief initiatief, in ontwikkeling",
+        "tagline": "Meer dan cursussen. Verder dan het klaslokaal.",
+        "about_blurb": "Persoonlijke groei, begeleid leren en echte vooruitgang, voorbij de muren van een klaslokaal.",
+        "areas": "Gebieden",
+        "institute": "Instituut",
+        "write": "Schrijf ons",
+        "parent": 'Een initiatief van <a href="https://divengine.org/">Divengine</a>.',
+        "studio": 'Op zoek naar Divengine Studio? Dat staat nu op <a href="https://divengine.org/projects/studio/">divengine.org</a>.',
+    },
 }
 
-
-def icon(name):
-    return ('<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-            'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">%s</svg></span>' % ICONS[name])
+ART_SIZES = {"hero": (640, 540)}
 
 
-def jpeg_size(path):
-    data = path.read_bytes()
-    i = 2
-    while i < len(data):
-        if data[i] != 0xFF:
-            i += 1
-            continue
-        marker = data[i + 1]
-        if marker in (0xC0, 0xC1, 0xC2):
-            h, w = struct.unpack(">HH", data[i + 5:i + 9])
-            return w, h
-        i += 2 + struct.unpack(">H", data[i + 2:i + 4])[0]
-    return 1440, 900
-
-
-def shot(spec, eager=False):
+def art(spec):
     name, _, alt = spec.partition("|")
-    dark = name.startswith("dark:")
-    name = name.removeprefix("dark:")
-    path = ROOT / "assets" / "img" / "screens" / (name + ".jpg")
-    w, h = jpeg_size(path)
-    loading = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
-    return ('<figure class="frame%s reveal"><img src="/assets/img/screens/%s.jpg" width="%d" height="%d" alt="%s" %s></figure>'
-            % (" dark" if dark else "", name, w, h, html.escape(alt.strip(), quote=True), loading))
+    path = ROOT / "assets" / "img" / "art" / (name + ".svg")
+    if not path.exists():
+        raise SystemExit(f"missing illustration {path.relative_to(ROOT)}: run python3 _build/art.py")
+    w, h = ART_SIZES.get(name, (480, 340))
+    loading = 'fetchpriority="high"' if name == "hero" else 'loading="lazy" decoding="async"'
+    return ('<img class="art" src="/assets/img/art/%s.svg" width="%d" height="%d" alt="%s" %s>'
+            % (name, w, h, html.escape(alt.strip(), quote=True), loading))
 
 
-def expand(body):
-    body = re.sub(r"\{\{shot!:([^}]+)\}\}", lambda m: shot(m.group(1), eager=True), body)
-    body = re.sub(r"\{\{shot:([^}]+)\}\}", lambda m: shot(m.group(1)), body)
-    body = re.sub(r"\{\{icon:([a-z-]+)\}\}", lambda m: icon(m.group(1)), body)
-    return body.replace("{{repo}}", REPO).replace("{{docs}}", DOCS)
+def mailto(subject):
+    return "mailto:%s?subject=%s" % (EMAIL, urllib.parse.quote(subject.strip()))
 
 
-SOFTWARE = {
-    "@type": "SoftwareApplication",
-    "name": "Divengine Studio",
-    "applicationCategory": "DeveloperApplication",
-    "applicationSubCategory": "Engineering context and traceability platform",
-    "operatingSystem": "Linux (self-hosted, PHP 8.4 and PostgreSQL)",
-    "softwareRequirements": "Drupal core 11.4 (installed with Composer), PHP 8.4, PostgreSQL 16+, Composer 2",
-    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
-    "isAccessibleForFree": True,
-    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-    "url": SITE + "/",
-    "downloadUrl": REPO,
-    "codeRepository": REPO,
-    "image": SITE + "/assets/og/home.png",
-    "description": "Open source, self-hosted platform for engineering context, built on Drupal: requirements, "
-                   "decisions, models, process, tests, evidence, code and database schemas kept as connected, "
-                   "versioned and traceable records.",
-    "publisher": {"@type": "Organization", "name": "Divengine Software Solutions", "url": SITE + "/"},
-}
+def load():
+    pages = {}
+    for lang in LANGS:
+        for source in sorted((PAGES / lang).glob("*.html")):
+            head, _, body = source.read_text(encoding="utf-8").partition("\n")
+            meta = json.loads(head.strip()[4:-3])
+            meta["lang"], meta["body"], meta["source"] = lang, body, source
+            pages[(lang, meta["key"])] = meta
+    for (lang, key) in pages:
+        other = "nl" if lang == "en" else "en"
+        if (other, key) not in pages:
+            raise SystemExit(f"{lang}/{key} has no {other} translation")
+    return pages
 
 
-def jsonld(meta):
-    graph = [{"@type": "Organization", "@id": SITE + "/#org", "name": "Divengine Software Solutions",
-              "url": SITE + "/", "logo": SITE + "/assets/img/logo.svg", "email": "contact@divengine.com",
-              "sameAs": ["https://github.com/divengine"]},
-             {"@type": "WebSite", "@id": SITE + "/#site", "name": "Divengine Studio", "url": SITE + "/",
-              "publisher": {"@id": SITE + "/#org"}}]
-    if meta.get("software"):
-        graph.append(SOFTWARE)
-    if meta["path"] != "/":
+def expand(meta, pages):
+    lang = meta["lang"]
+    body = meta["body"]
+    body = re.sub(r"\{\{art:([^}]+)\}\}", lambda m: art(m.group(1)), body)
+    body = re.sub(r"\{\{mail:([^}]+)\}\}", lambda m: html.escape(mailto(m.group(1)), quote=True), body)
+    body = re.sub(r"\{\{link:([a-z0-9-]+)\}\}", lambda m: pages[(lang, m.group(1))]["path"], body)
+    body = body.replace("{{email}}", EMAIL)
+    left = re.findall(r"\{\{[^}]*\}\}", body)
+    if left:
+        raise SystemExit(f"{meta['source'].name}: unexpanded {left}")
+    return body.strip()
+
+
+def jsonld(meta, pages):
+    lang = meta["lang"]
+    home = pages[(lang, "home")]
+    graph = [
+        {"@type": "EducationalOrganization", "@id": SITE + "/#org", "name": NAME, "url": SITE + "/",
+         "logo": SITE + "/apple-touch-icon.png", "email": EMAIL,
+         "description": pages[("en", "home")]["description"],
+         "parentOrganization": {"@type": "Organization", "name": "Divengine", "url": "https://divengine.org/"}},
+        {"@type": "WebSite", "@id": SITE + "/#site", "name": NAME, "url": SITE + "/",
+         "inLanguage": list(LANGS), "publisher": {"@id": SITE + "/#org"}},
+        {"@type": "WebPage", "name": meta["title"], "url": SITE + meta["path"], "inLanguage": lang,
+         "isPartOf": {"@id": SITE + "/#site"}},
+    ]
+    if meta["key"] != "home":
         graph.append({"@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 1, "name": TEXT[lang]["home"], "item": SITE + home["path"]},
             {"@type": "ListItem", "position": 2, "name": meta["crumb"], "item": SITE + meta["path"]}]})
-    if meta.get("faq"):
-        graph.append({"@type": "FAQPage", "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in meta["faq"]]})
     return json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=1)
 
 
-def faq_html(items):
-    return "\n".join('<details><summary>%s</summary><p>%s</p></details>' % (html.escape(q), a) for q, a in items)
-
-
-LAYOUT = """<!doctype html>
-<html lang="en">
+HEAD = """<!doctype html>
+<!-- Built by _build/build.py from _build/pages/{source}: edit that file, not this one. -->
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -158,39 +165,44 @@ gtag("config", "G-19TCKCQLK7");
 <meta name="description" content="{description}">
 <link rel="canonical" href="{url}">
 <meta name="robots" content="{robots}">
-<meta name="theme-color" content="#142846">
+{alternates}
+<meta name="theme-color" content="#0F3D3A">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Divengine Studio">
-<meta property="og:title" content="{og_title}">
+<meta property="og:site_name" content="{name}">
+<meta property="og:locale" content="{locale}">
+<meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{og_image}">
+<meta property="og:image" content="{site}/assets/img/og-{lang}.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{name}: {tagline}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{og_title}">
+<meta name="twitter:title" content="{title}">
 <meta name="twitter:description" content="{description}">
-<meta name="twitter:image" content="{og_image}">
+<meta name="twitter:image" content="{site}/assets/img/og-{lang}.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="privacy-policy" href="{privacy}">
+<link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css">
 <script>document.documentElement.classList.add("js")</script>
 <script type="application/ld+json">
 {jsonld}
 </script>
 </head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
+"""
+
+BODY = """<body>
+<a class="skip" href="#main">{t[skip]}</a>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="Divengine Studio home"><img src="/assets/img/logo.svg" alt="" width="36" height="33">Divengine Studio</a>
-    <button class="menu-toggle" aria-controls="nav" aria-expanded="false" aria-label="Menu"><span></span><span></span><span></span></button>
-    <nav class="nav" id="nav" aria-label="Main">
-{nav}
-      <a class="btn btn-primary" href="/get-studio/"{get_current}>Get Studio</a>
+    <a class="brand" href="{home}"><img src="/assets/img/mark.svg" alt="" width="40" height="37"><span><small>Divengine</small>Virtual Institute</span></a>
+    <button class="menu-toggle" type="button" aria-controls="nav" aria-expanded="false"><span class="sr">{t[menu]}</span><span class="bars" aria-hidden="true"></span></button>
+    <nav class="nav" id="nav" aria-label="{t[main_nav]}">
+{menu}
+      <a class="btn btn-primary" href="{contact}"{contact_current}>{t[contact]}</a>
+      <a class="lang" href="{switch_href}" hreflang="{switch[0]}" lang="{switch[0]}" title="{switch[2]}"><span aria-hidden="true">{switch[1]}</span><span class="sr">{switch[2]}</span></a>
     </nav>
   </div>
 </header>
@@ -201,43 +213,34 @@ gtag("config", "G-19TCKCQLK7");
   <div class="wrap">
     <div class="footer-grid">
       <div>
-        <a class="brand" href="/"><img src="/assets/img/logo.svg" alt="" width="36" height="33">Divengine Studio</a>
-        <p>Open source platform for explicit, connected engineering knowledge, built on Drupal. Install it on your own server and make it yours.</p>
+        <a class="brand brand-light" href="{home}"><img src="/assets/img/mark.svg" alt="" width="40" height="37"><span><small>Divengine</small>Virtual Institute</span></a>
+        <p>{t[about_blurb]}</p>
+        <p class="status-line">{t[status]}</p>
       </div>
       <div>
-        <h2>Product</h2>
+        <h2>{t[areas]}</h2>
         <ul>
-          <li><a href="/product/">Records &amp; traceability</a></li>
-          <li><a href="/knowledge/">Requirements, decisions &amp; models</a></li>
-          <li><a href="/process/">Unified Process</a></li>
-          <li><a href="/quality/">Validation &amp; evidence</a></li>
-          <li><a href="/code-and-data/">Code, databases &amp; AI</a></li>
-          <li><a href="/work/">Projects &amp; time</a></li>
+{areas}
         </ul>
       </div>
       <div>
-        <h2>Get started</h2>
+        <h2>{t[institute]}</h2>
         <ul>
-          <li><a href="/get-studio/">Download &amp; install</a></li>
-          <li><a href="{docs}">Documentation</a></li>
-          <li><a href="{repo}">Source code</a></li>
-          <li><a href="{repo}/blob/main/LICENSE">License (GPL-3.0)</a></li>
+{institute}
         </ul>
       </div>
       <div>
-        <h2>Divengine</h2>
+        <h2>{t[contact]}</h2>
         <ul>
-          <li><a href="/about/">Vision</a></li>
-          <li><a href="/about/#roadmap">Roadmap</a></li>
-          <li><a href="https://github.com/rafageist/explicit-software-engineering-method">ESEM (independent method)</a></li>
-          <li><a href="/about/#contribute">Contribute</a></li>
-          <li><a href="mailto:contact@divengine.com">contact@divengine.com</a></li>
+          <li><a href="mailto:{email}">{email}</a></li>
+          <li><a href="{contact}">{t[write]}</a></li>
+          <li><a href="{switch_href}" hreflang="{switch[0]}" lang="{switch[0]}">{switch[2]}</a></li>
         </ul>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2026 Divengine Software Solutions. Divengine Studio is free software under the GNU GPL v3.</span>
-      <span>Drupal is a registered trademark of Dries Buytaert.</span>
+      <span>&copy; 2026 Divengine. {t[parent]}</span>
+      <span>{t[studio]}</span>
     </div>
   </div>
 </footer>
@@ -247,47 +250,111 @@ gtag("config", "G-19TCKCQLK7");
 """
 
 
+def link(href, label, current):
+    return '<a href="%s"%s>%s</a>' % (href, ' aria-current="page"' if current else "", label)
+
+
+def render(meta, pages):
+    lang, key = meta["lang"], meta["key"]
+    t = TEXT[lang]
+    other = pages[(t["switch"][0], key)]
+    alternates = "\n".join(
+        '<link rel="alternate" hreflang="%s" href="%s%s">' % (l, SITE, pages[(l, key)]["path"]) for l in LANGS)
+    alternates += '\n<link rel="alternate" hreflang="x-default" href="%s%s">' % (SITE, pages[("en", key)]["path"])
+    menu = "\n".join("      " + link(pages[(lang, k)]["path"], html.escape(pages[(lang, k)]["nav"]), k == key) for k in MENU)
+    areas = "\n".join('          <li><a href="%s">%s</a></li>' % (pages[(lang, k)]["path"], html.escape(pages[(lang, k)]["crumb"]))
+                      for k in ("early-learning", "youth", "mentoring", "enterprise"))
+    institute = "\n".join('          <li><a href="%s">%s</a></li>' % (pages[(lang, k)]["path"], html.escape(pages[(lang, k)]["crumb"]))
+                          for k in ("about", "approach", "privacy"))
+    head = HEAD.format(
+        source=f"{lang}/{meta['source'].name}", lang=lang, title=html.escape(meta["title"]),
+        description=html.escape(meta["description"], quote=True), url=SITE + meta["path"],
+        robots=meta.get("robots", "index, follow"), alternates=alternates, name=NAME,
+        locale={"en": "en_US", "nl": "nl_NL"}[lang], site=SITE, tagline=html.escape(t["tagline"], quote=True),
+        jsonld=jsonld(meta, pages), privacy=pages[(lang, "privacy")]["path"])
+    body = BODY.format(
+        t=t, home=pages[(lang, "home")]["path"], menu=menu, contact=pages[(lang, "contact")]["path"],
+        contact_current=' aria-current="page"' if key == "contact" else "", switch=t["switch"],
+        switch_href=other["path"], body=expand(meta, pages), areas=areas, institute=institute, email=EMAIL)
+    return head + body
+
+
+REDIRECT = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Divengine Studio has moved to divengine.org</title>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="{target}">
+<meta http-equiv="refresh" content="0; url={target}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{{font:17px/1.6 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#1B2B2A}}a{{color:#1F7A74}}</style>
+</head>
+<body>
+<p>Divengine Studio now lives on divengine.org: <a href="{target}">{target}</a></p>
+</body>
+</html>
+"""
+
+NOT_FOUND = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found | Divengine Virtual Institute</title>
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/site.css">
+</head>
+<body class="not-found">
+<main id="main" class="wrap narrow">
+  <img src="/assets/img/mark.svg" alt="Divengine Virtual Institute" width="64" height="59">
+  <h1>Page not found</h1>
+  <p>The page you are looking for does not exist. <a href="/">Go to the home page</a>.</p>
+  <p>Looking for Divengine Studio? It now lives at <a href="https://divengine.org/projects/studio/">divengine.org</a>.</p>
+  <h2 lang="nl">Pagina niet gevonden</h2>
+  <p lang="nl">Deze pagina bestaat niet. <a href="/nl/">Naar de startpagina</a>.</p>
+</main>
+</body>
+</html>
+"""
+
+
+def target_of(path):
+    return ROOT / path.strip("/") / "index.html" if path != "/" else ROOT / "index.html"
+
+
 def build():
-    urls = []
-    for source in sorted(PAGES.glob("*.html")):
-        text = source.read_text(encoding="utf-8")
-        head, _, body = text.partition("\n")
-        meta = json.loads(head.strip()[4:-3])
-        path = meta["path"]
-        nav = "\n".join('      <a href="%s"%s>%s</a>' % (href, ' aria-current="page"' if key == meta.get("nav") else "", html.escape(label))
-                        for key, href, label in NAV)
-        body = expand(body)
-        if meta.get("faq"):
-            body = body.replace("{{faq}}", faq_html(meta["faq"]))
-            meta["faq"] = [(q, re.sub(r"<[^>]+>", "", a)) for q, a in meta["faq"]]
-        page = LAYOUT.format(
-            title=html.escape(meta["title"]),
-            description=html.escape(meta["description"], quote=True),
-            url=SITE + path,
-            robots=meta.get("robots", "index, follow"),
-            og_title=html.escape(meta.get("og_title", meta["title"]), quote=True),
-            og_image=SITE + "/assets/og/%s.png" % meta.get("og", "home"),
-            jsonld=jsonld(meta),
-            nav=nav,
-            get_current=' aria-current="page"' if meta.get("nav") == "get-studio" else "",
-            body=body.strip(),
-            repo=REPO,
-            docs=DOCS,
-        )
-        target = ROOT / (path.strip("/") + "/index.html" if path.endswith("/") and path != "/" else path.lstrip("/") or "index.html")
-        if path == "/":
-            target = ROOT / "index.html"
+    pages = load()
+    for meta in pages.values():
+        target = target_of(meta["path"])
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(page, encoding="utf-8")
+        target.write_text(render(meta, pages), encoding="utf-8")
+    for name in REDIRECTS:
+        if any(m["path"] == f"/{name}/" for m in pages.values()):
+            raise SystemExit(f"/{name}/ is a page of the site and a Studio redirect")
+        target = ROOT / name / "index.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(REDIRECT.format(target=STUDIO + name + "/"), encoding="utf-8")
+    (ROOT / "404.html").write_text(NOT_FOUND, encoding="utf-8")
+
+    q = xml.sax.saxutils.quoteattr
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+    for (lang, key), meta in sorted(pages.items(), key=lambda kv: (kv[0][0] != "en", kv[1]["path"])):
         if meta.get("robots", "").startswith("noindex"):
             continue
-        urls.append((path, meta.get("priority", "0.8")))
-    sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for path, priority in sorted(urls, key=lambda u: (u[0] != "/", u[0])):
-        sitemap.append("  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>" % (SITE, path, LASTMOD, priority))
-    sitemap.append("</urlset>")
-    (ROOT / "sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
-    print("built %d pages" % len(list(PAGES.glob("*.html"))))
+        lines.append("  <url>")
+        lines.append(f"    <loc>{SITE}{meta['path']}</loc>")
+        for l in LANGS:
+            lines.append(f'    <xhtml:link rel="alternate" hreflang="{l}" href={q(SITE + pages[(l, key)]["path"])}/>')
+        lines.append(f"    <lastmod>{LASTMOD}</lastmod>")
+        lines.append("  </url>")
+    lines.append("</urlset>")
+    (ROOT / "sitemap.xml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("built %d pages, %d redirects, 404.html and sitemap.xml" % (len(pages), len(REDIRECTS)))
+    if not NL_REVIEWED:
+        print("note: the Dutch text has not been reviewed by a native speaker yet (NL_REVIEWED = False)")
 
 
 if __name__ == "__main__":

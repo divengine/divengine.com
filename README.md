@@ -1,65 +1,76 @@
 # divengine.com
 
-The website of [Divengine Studio](https://github.com/divengine/studio): an open source,
-self-hosted platform for engineering context, built on Drupal. Studio keeps requirements,
-decisions, models, process, tests, evidence, code and database schemas as connected, versioned
-and traceable records.
+The website of **Divengine Virtual Institute**, a new educational initiative of Divengine, in development.
+English at the root, Dutch under `/nl/`. A static site: plain HTML and CSS, a few lines of JavaScript, no
+framework, no backend. The generated pages are committed and served by GitHub Pages as they are (custom
+domain in `CNAME`).
 
-A static, multi-page site: plain HTML and CSS, a few lines of JavaScript, no framework. The
-generated pages are committed and served as they are (custom domain in `CNAME`).
+Divengine Studio's website, which this repository served until December 2026, now lives on divengine.org:
+<https://divengine.org/projects/studio/>. Its old paths here redirect there (see below).
 
-## Positioning
+## What the site says, and does not
 
-The copy keeps three concepts apart:
-
-- **Engineering context**: the structured, persistent, scoped and version-aware knowledge about
-  an engineered solution and its relationships.
-- **Explicit Software Engineering Method (ESEM)**: an independent, process-orthogonal method
-  (<https://github.com/rafageist/explicit-software-engineering-method>). Studio does not require
-  it and it does not require Studio.
-- **Divengine Studio**: the platform that organizes artifacts, traceability, history and access.
-
-Capabilities that are not in Studio's main branch are labelled *Planned* and link to their Studio
-issues. Feature claims are checked against the Studio code and README, not against open issues.
+- The institute is presented as it is: **in development**. No programs, places, teachers, students,
+  results, prices, dates, testimonials or partnerships are claimed. Every call to action is an email to
+  contact@divengine.com; there are no forms and no registration.
+- About says, discreetly, that no official degrees or accredited certificates are awarded at this stage.
+- The site speaks to parents, young people, students, professionals and organizations. It does not
+  describe how the institute works inside (systems, software, methods behind the scenes).
 
 ## Pages
 
-| Path | Source | About |
+Each language has nine pages; pages with the same `key` are translations of each other.
+
+| Key | English | Dutch |
 |---|---|---|
-| `/` | `_build/pages/index.html` | The problem, the three concepts, a traced change walkthrough, modules, roadmap summary, FAQ |
-| `/product/` | `product.html` | Developments, engineering records, typed traceability, revisions and baselines, discussions, roles |
-| `/knowledge/` | `knowledge.html` | Requirements, decisions, risks, evidence, BPMN and UML modelers, planned Modeling Foundation, knowledge base |
-| `/process/` | `process.html` | The Unified Process as one supported process: phases, development cases, readiness, change requests, baselines |
-| `/quality/` | `quality.html` | Validation and evidence: test management, frozen runs, QA issues, verification |
-| `/code-and-data/` | `code-and-data.html` | Code Source, code documentation, database schemas, optional read-only MCP |
-| `/work/` | `work.html` | Coordination (projects, boards, timesheets) and how it differs from engineering accountability |
-| `/get-studio/` | `get-studio.html` | Requirements, web installer, base recipe for existing Drupal sites, MCP setup, updating existing sites |
-| `/about/` | `about.html` | Vision, engineering context and ESEM, principles, roadmap, contributing |
+| home | `/` | `/nl/` |
+| about | `/about/` | `/nl/over-ons/` |
+| approach | `/approach/` | `/nl/aanpak/` |
+| early-learning | `/early-learning/` | `/nl/vroeg-leren/` |
+| youth | `/youth/` | `/nl/jongeren/` |
+| mentoring | `/mentoring/` | `/nl/begeleiding/` |
+| enterprise | `/enterprise/` | `/nl/organisaties/` |
+| contact | `/contact/` | `/nl/contact/` |
+| privacy | `/privacy/` | `/nl/privacy/` |
+
+Old Divengine Studio paths (`/product/`, `/knowledge/`, `/process/`, `/quality/`, `/code-and-data/`,
+`/work/`, `/get-studio/`) are small pages that send the visitor to the same page on divengine.org (meta
+refresh, canonical, noindex). `/about/` is the institute's page now; every footer points to Studio's new home.
 
 ## Editing
 
-1. Edit a fragment in `_build/pages/`. Its first line is a JSON comment with the page metadata
-   (path, title, description, navigation, Open Graph image, FAQ).
-2. Rebuild: `python3 _build/build.py` (Python 3, no dependencies). It writes the pages, adds the
-   shared header, footer and SEO tags (canonical, Open Graph, Twitter, JSON-LD) and regenerates
-   `sitemap.xml`.
+1. Edit a fragment in `_build/pages/en/` or `_build/pages/nl/`, and its translation. The first line is a
+   JSON comment with the page metadata (key, path, menu label, breadcrumb, title, description).
+2. Rebuild: `python3 _build/build.py` (Python 3, no dependencies). It writes the pages with the shared
+   header, footer and SEO tags (canonical, hreflang, Open Graph, JSON-LD `EducationalOrganization`),
+   the Studio redirects, `404.html` and `sitemap.xml` (with the language alternates).
 3. Preview: `python3 -m http.server 8000` and open http://localhost:8000.
 
-Shortcuts inside a page: `{{shot:name|alt text}}` (a framed screenshot from
-`assets/img/screens/name.jpg`; `shot!:` loads it eagerly, `dark:` gives a dark frame),
-`{{icon:name}}` (an icon from `ICONS` in `build.py`), `{{repo}}`, `{{docs}}`.
+Shortcuts inside a page: `{{art:name|alt text}}` (an illustration), `{{mail:subject}}` (a mailto link to
+the contact address with that subject), `{{email}}`, `{{link:key}}` (a page in the same language).
 
-Screenshots come from a Studio site with invented demo data. The Open Graph cards in
-`assets/og/` and `apple-touch-icon.png` are rendered from `_build/og.html` with Playwright:
-`node _build/og.js`.
+The Dutch text needs a native speaker's review before publication: `NL_REVIEWED` in `_build/build.py`
+says whether it has had one.
 
-## Analytics and cookies
+## Identity and images
 
-Every page loads Google Analytics (G-19TCKCQLK7) in Google's consent mode, from the layout in
-`_build/build.py`: nothing is stored until the visitor accepts. `consent.js` asks once (Accept or
-Reject), keeps the answer in the browser and adds a *Cookie settings* button to the footer. The same
-file serves divengine.org.
+Forest green, river teal and sun amber on warm paper; Fraunces for headings and Inter for text, both
+served from `assets/fonts/` (SIL Open Font License, licence files next to them). The mark is Divengine's
+brackets with an amber dot: the learner, held by a structure.
+
+All illustrations are original, drawn by `_build/art.py`: flat, faceless figures of different ages,
+skin tones and backgrounds, on the motif of learning paths. No photographs and no stock images.
+`python3 _build/art.py` redraws them and renders the share cards (`assets/img/og-en.png`, `og-nl.png`)
+and `apple-touch-icon.png` with `rsvg-convert` (librsvg).
+
+## Analytics, cookies and privacy
+
+Every page loads Google Analytics (G-19TCKCQLK7) in Google's consent mode: no Analytics cookie is
+stored until the visitor accepts. `consent.js` asks once (Accept or Reject, in Dutch on Dutch pages),
+keeps the answer in the browser, links to the privacy statement (`<link rel="privacy-policy">`) and adds
+a Cookie settings button to the footer. The same file serves divengine.org. The privacy statement
+(`/privacy/`, `/nl/privacy/`) describes exactly this, and the contact by email.
 
 ## License
 
-Content © Divengine Software Solutions. Divengine Studio itself is free software under the GNU GPL v3.
+Content © Divengine. Fonts under the SIL Open Font License.
