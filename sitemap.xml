@@ -2,110 +2,38 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://divengine.com/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/"/>
     <lastmod>2026-12-07</lastmod>
   </url>
   <url>
     <loc>https://divengine.com/about/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/about/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/over-ons/"/>
     <lastmod>2026-12-07</lastmod>
   </url>
   <url>
     <loc>https://divengine.com/approach/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/approach/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/aanpak/"/>
     <lastmod>2026-12-07</lastmod>
   </url>
   <url>
     <loc>https://divengine.com/contact/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/contact/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/contact/"/>
     <lastmod>2026-12-07</lastmod>
   </url>
   <url>
     <loc>https://divengine.com/early-learning/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/early-learning/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/vroeg-leren/"/>
     <lastmod>2026-12-07</lastmod>
   </url>
   <url>
     <loc>https://divengine.com/enterprise/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/enterprise/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/organisaties/"/>
     <lastmod>2026-12-07</lastmod>
   </url>
   <url>
     <loc>https://divengine.com/mentoring/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/mentoring/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/begeleiding/"/>
     <lastmod>2026-12-07</lastmod>
   </url>
   <url>
     <loc>https://divengine.com/privacy/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/privacy/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/privacy/"/>
     <lastmod>2026-12-07</lastmod>
   </url>
   <url>
     <loc>https://divengine.com/youth/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/youth/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/jongeren/"/>
-    <lastmod>2026-12-07</lastmod>
-  </url>
-  <url>
-    <loc>https://divengine.com/nl/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/"/>
-    <lastmod>2026-12-07</lastmod>
-  </url>
-  <url>
-    <loc>https://divengine.com/nl/aanpak/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/approach/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/aanpak/"/>
-    <lastmod>2026-12-07</lastmod>
-  </url>
-  <url>
-    <loc>https://divengine.com/nl/begeleiding/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/mentoring/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/begeleiding/"/>
-    <lastmod>2026-12-07</lastmod>
-  </url>
-  <url>
-    <loc>https://divengine.com/nl/contact/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/contact/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/contact/"/>
-    <lastmod>2026-12-07</lastmod>
-  </url>
-  <url>
-    <loc>https://divengine.com/nl/jongeren/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/youth/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/jongeren/"/>
-    <lastmod>2026-12-07</lastmod>
-  </url>
-  <url>
-    <loc>https://divengine.com/nl/organisaties/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/enterprise/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/organisaties/"/>
-    <lastmod>2026-12-07</lastmod>
-  </url>
-  <url>
-    <loc>https://divengine.com/nl/over-ons/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/about/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/over-ons/"/>
-    <lastmod>2026-12-07</lastmod>
-  </url>
-  <url>
-    <loc>https://divengine.com/nl/privacy/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/privacy/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/privacy/"/>
-    <lastmod>2026-12-07</lastmod>
-  </url>
-  <url>
-    <loc>https://divengine.com/nl/vroeg-leren/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://divengine.com/early-learning/"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://divengine.com/nl/vroeg-leren/"/>
     <lastmod>2026-12-07</lastmod>
   </url>
 </urlset>

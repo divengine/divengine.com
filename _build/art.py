@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draws the site's illustrations (assets/img/art/*.svg) and renders its PNG images with rsvg-convert:
-the Open Graph cards (assets/img/og-en.png, og-nl.png) and apple-touch-icon.png.
+the Open Graph card (assets/img/og-en.png; a Dutch one is ready in card()) and apple-touch-icon.png.
 
 Original artwork, made here: flat, faceless figures of different ages, skin tones and hair, on the site's
 motif of learning paths. No photographs, no stock images. Run it after changing a drawing or a card:
@@ -209,10 +209,10 @@ def main():
     for name, draw in (("hero", hero), ("early-learning", early), ("youth", youth),
                        ("mentoring", mentoring), ("enterprise", enterprise)):
         (ART / f"{name}.svg").write_text(draw(), encoding="utf-8")
-    for lang in ("en", "nl"):
+    for lang in ("en",):  # the site is in English for now; card("nl") is ready for a Dutch version
         render(card(lang), ROOT / "assets" / "img" / f"og-{lang}.png", 1200, 630)
     render(icon_card(), ROOT / "apple-touch-icon.png", 180, 180)
-    print("drew", len(list(ART.glob("*.svg"))), "illustrations, 2 cards and the touch icon")
+    print("drew", len(list(ART.glob("*.svg"))), "illustrations, the share card and the touch icon")
 
 
 if __name__ == "__main__":

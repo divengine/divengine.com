@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Builds divengine.com, the site of Divengine Virtual Institute, from _build/pages into the repository root.
 
-English lives at the root and Dutch under /nl/. Each page is an HTML fragment in _build/pages/<lang>/ whose
+The site is in English for now (LANGS). _build/pages/nl/ keeps a Dutch translation, written but not built:
+add "nl" to LANGS to publish it under /nl/. Each page is an HTML fragment in _build/pages/<lang>/ whose
 first line is a JSON comment with its metadata:
 <!--{"key": "about", "path": "/about/", "nav": "About", "crumb": "About", "title": "...", "description": "..."}-->
 Pages with the same key in both languages are translations of each other (hreflang, language switch).
@@ -29,9 +30,9 @@ SITE = "https://divengine.com"
 EMAIL = "contact@divengine.com"
 NAME = "Divengine Virtual Institute"
 LASTMOD = "2026-12-07"
-LANGS = ("en", "nl")
-# The Dutch text waits for a native speaker's review before the site is published (task 508).
-NL_REVIEWED = False
+# English only for now; the owner will decide on more languages later. With "nl" here the Dutch pages are
+# built under /nl/, with hreflang and a language switch; they still need a native speaker's review.
+LANGS = ("en",)
 
 # Old Divengine Studio paths, kept working: each one sends the visitor to the same page on divengine.org.
 # /about/ is not here: it is the institute's About page now, and every footer points to Studio's new home.
@@ -102,9 +103,9 @@ def load():
             meta["lang"], meta["body"], meta["source"] = lang, body, source
             pages[(lang, meta["key"])] = meta
     for (lang, key) in pages:
-        other = "nl" if lang == "en" else "en"
-        if (other, key) not in pages:
-            raise SystemExit(f"{lang}/{key} has no {other} translation")
+        for other in LANGS:
+            if (other, key) not in pages:
+                raise SystemExit(f"{lang}/{key} has no {other} translation")
     return pages
 
 
@@ -257,10 +258,13 @@ def link(href, label, current):
 def render(meta, pages):
     lang, key = meta["lang"], meta["key"]
     t = TEXT[lang]
-    other = pages[(t["switch"][0], key)]
-    alternates = "\n".join(
-        '<link rel="alternate" hreflang="%s" href="%s%s">' % (l, SITE, pages[(l, key)]["path"]) for l in LANGS)
-    alternates += '\n<link rel="alternate" hreflang="x-default" href="%s%s">' % (SITE, pages[("en", key)]["path"])
+    many = len(LANGS) > 1
+    other = pages[(t["switch"][0], key)] if many else None
+    alternates = ""
+    if many:
+        alternates = "\n".join(
+            '<link rel="alternate" hreflang="%s" href="%s%s">' % (l, SITE, pages[(l, key)]["path"]) for l in LANGS)
+        alternates += '\n<link rel="alternate" hreflang="x-default" href="%s%s">' % (SITE, pages[("en", key)]["path"])
     menu = "\n".join("      " + link(pages[(lang, k)]["path"], html.escape(pages[(lang, k)]["nav"]), k == key) for k in MENU)
     areas = "\n".join('          <li><a href="%s">%s</a></li>' % (pages[(lang, k)]["path"], html.escape(pages[(lang, k)]["crumb"]))
                       for k in ("early-learning", "youth", "mentoring", "enterprise"))
@@ -275,8 +279,12 @@ def render(meta, pages):
     body = BODY.format(
         t=t, home=pages[(lang, "home")]["path"], menu=menu, contact=pages[(lang, "contact")]["path"],
         contact_current=' aria-current="page"' if key == "contact" else "", switch=t["switch"],
-        switch_href=other["path"], body=expand(meta, pages), areas=areas, institute=institute, email=EMAIL)
-    return head + body
+        switch_href=other["path"] if many else "", body=expand(meta, pages), areas=areas, institute=institute, email=EMAIL)
+    if not many:
+        # One language: no language switch in the menu or the footer.
+        body = re.sub(r'\n\s*<a class="lang" [^\n]*</a>', "", body)
+        body = re.sub(r'\n\s*<li><a href="" hreflang[^\n]*</li>', "", body)
+    return head.replace("\n\n<meta name=\"theme-color\"", "\n<meta name=\"theme-color\"") + body
 
 
 REDIRECT = """<!doctype html>
@@ -312,8 +320,6 @@ NOT_FOUND = """<!doctype html>
   <h1>Page not found</h1>
   <p>The page you are looking for does not exist. <a href="/">Go to the home page</a>.</p>
   <p>Looking for Divengine Studio? It now lives at <a href="https://divengine.org/projects/studio/">divengine.org</a>.</p>
-  <h2 lang="nl">Pagina niet gevonden</h2>
-  <p lang="nl">Deze pagina bestaat niet. <a href="/nl/">Naar de startpagina</a>.</p>
 </main>
 </body>
 </html>
@@ -346,15 +352,13 @@ def build():
             continue
         lines.append("  <url>")
         lines.append(f"    <loc>{SITE}{meta['path']}</loc>")
-        for l in LANGS:
+        for l in LANGS if len(LANGS) > 1 else ():
             lines.append(f'    <xhtml:link rel="alternate" hreflang="{l}" href={q(SITE + pages[(l, key)]["path"])}/>')
         lines.append(f"    <lastmod>{LASTMOD}</lastmod>")
         lines.append("  </url>")
     lines.append("</urlset>")
     (ROOT / "sitemap.xml").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("built %d pages, %d redirects, 404.html and sitemap.xml" % (len(pages), len(REDIRECTS)))
-    if not NL_REVIEWED:
-        print("note: the Dutch text has not been reviewed by a native speaker yet (NL_REVIEWED = False)")
+    print("built %d pages (%s), %d redirects, 404.html and sitemap.xml" % (len(pages), ", ".join(LANGS), len(REDIRECTS)))
 
 
 if __name__ == "__main__":
