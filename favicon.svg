@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 132" width="144" height="132" role="img" aria-label="Divengine Virtual Institute">
-  <rect width="144" height="132" rx="14" fill="#0F3D3A"/>
-  <g fill="#FAF7F2">
+  <rect width="144" height="132" rx="14" fill="#142846"/>
+  <g fill="#FFFFFF">
     <rect x="20" y="22" width="7" height="79"/>
     <rect x="20" y="22" width="19" height="3"/>
     <rect x="20" y="98" width="19" height="3"/>
@@ -14,5 +14,5 @@
     <rect x="105" y="22" width="19" height="3"/>
     <rect x="105" y="98" width="19" height="3"/>
   </g>
-  <circle cx="72" cy="61.5" r="8" fill="#E0A526"/>
+  <circle cx="72" cy="61.5" r="8" fill="#8FA6CC"/>
 </svg>

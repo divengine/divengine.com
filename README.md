@@ -47,14 +47,47 @@ the contact address with that subject), `{{email}}`, `{{link:key}}` (a page in t
 
 ## Identity and images
 
-Forest green, river teal and sun amber on warm paper; Fraunces for headings and Inter for text, both
-served from `assets/fonts/` (SIL Open Font License, licence files next to them). The mark is Divengine's
-brackets with an amber dot: the learner, held by a structure.
+Divengine's colours: navy, black, grey and white, with a soft steel blue as the one accent, on a light
+page (divengine.org is the dark one). Fraunces for headings and Inter for text, both served from
+`assets/fonts/` (SIL Open Font License, licence files next to them). The mark is Divengine's brackets on
+navy with a steel blue dot: the learner, held by a structure.
 
 All illustrations are original, drawn by `_build/art.py`: flat, faceless figures of different ages,
 skin tones and backgrounds, on the motif of learning paths. No photographs and no stock images.
 `python3 _build/art.py` redraws them and renders the share card (`assets/img/og-en.png`)
 and `apple-touch-icon.png` with `rsvg-convert` (librsvg).
+
+## Campus Experience v0.1 (home page)
+
+An experiment: the home page's hero shows a concept view of the institute's campus, where small scenes
+of academic life play one after another (arriving and being welcomed, children discovering, young people
+in the lab, a student with a mentor, the library, an adult learning a skill, an organization consulting
+an expert, a project being presented). It is labelled as a concept view of an institute in development.
+
+- `_build/campus.json`: the data. Spaces on an isometric grid (name, size, height, roof colour, the page
+  they lead to), the people who can appear (age, skin, hair, clothes), and the scenes as roles and steps
+  (`place`, `enter`, `walk`, `icon`, `prop`, `wait`). Text in English and Dutch.
+- `assets/js/campus.js`: draws the campus in SVG and directs the tour. No library. The same file runs in
+  node for the static picture.
+- `_build/campus-snapshot.js`: draws `assets/img/art/campus-<lang>.svg` (every scene in its final state),
+  shown without JavaScript and before the live campus starts. `_build/build.py` runs it (needs node) and
+  inlines the campus data, the caption, the scene buttons and plain links to the institute's pages.
+
+Behaviour: the tour runs only while the campus is on screen and the tab is visible; Pause stops it; each
+scene has a button, and the caption links to the page of that part of the institute. No scroll handling.
+Randomness (next scene, who plays it, a passer-by now and then) is seeded: `?campus-seed=42` replays the
+same tour. Under prefers-reduced-motion nothing moves; a chosen scene appears in its final state. On small
+screens the space names are hidden and passers-by are left out.
+
+Why isometric SVG: the campus is a map whose spaces mean something (each is a part of the institute with
+a page), so it must stay legible and navigable. SVG gives depth without a 3D engine, scales to any screen,
+keeps text crisp, weighs a few kilobytes and can be pre-rendered as a picture. Three.js was considered and
+left out (about 150 KB, WebGL, a 3D model pipeline, no gain in meaning at this stage), and so was canvas 2D
+(no crisp text, no static export). None of this is a final architecture.
+
+Weight of the home page (gzip): HTML 6 KB, CSS 5 KB, campus.js 9 KB, static campus picture 4 KB,
+site.js and consent.js 3 KB, fonts 115 KB (shared by every page), plus Google Analytics. Not measured in a
+browser: load time, frame rate and behaviour on phones and modest computers are still to be checked.
 
 ## Analytics, cookies and privacy
 

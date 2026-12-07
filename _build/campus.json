@@ -1,0 +1,820 @@
+{
+ "about": "Campus Experience v0.1: a concept view of Divengine Virtual Institute, an institute in development. Declarative data for assets/js/campus.js: the spaces of the campus on an isometric grid, the people who can appear, and the scenes the guided tour plays. Text is per language; 'page' is the key of the site page a space or scene leads to.",
+ "grid": 12,
+ "label": {
+  "en": "Concept view of an institute in development",
+  "nl": "Conceptbeeld van een instituut in ontwikkeling"
+ },
+ "ui": {
+  "en": {
+   "pause": "Pause",
+   "play": "Play",
+   "region": "A concept view of the campus of Divengine Virtual Institute",
+   "explore": "Explore the institute",
+   "show": "Show",
+   "discover": "Discover",
+   "tour": "Guided tour",
+   "intro": "Moments of life in the institute we are building. Choose one, or let the tour play.",
+   "scenes": "Scenes"
+  },
+  "nl": {
+   "pause": "Pauze",
+   "play": "Afspelen",
+   "region": "Een conceptbeeld van de campus van Divengine Virtual Institute",
+   "explore": "Ontdek het instituut",
+   "show": "Toon",
+   "discover": "Ontdek",
+   "tour": "Rondleiding",
+   "intro": "Momenten uit het leven in het instituut dat we bouwen. Kies er een, of laat de rondleiding spelen.",
+   "scenes": "Scènes"
+  }
+ },
+ "spaces": [
+  {
+   "id": "hall",
+   "at": [
+    4.5,
+    4.5
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "h": 54,
+   "roof": "#142846",
+   "page": "approach",
+   "name": {
+    "en": "Welcome Hall",
+    "nl": "Ontvangsthal"
+   }
+  },
+  {
+   "id": "library",
+   "at": [
+    1.5,
+    1.5
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "h": 60,
+   "roof": "#0C0F16",
+   "page": "approach",
+   "name": {
+    "en": "Library",
+    "nl": "Bibliotheek"
+   }
+  },
+  {
+   "id": "mentoring",
+   "at": [
+    0,
+    4
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "h": 40,
+   "roof": "#3D5A87",
+   "page": "mentoring",
+   "name": {
+    "en": "Mentoring Studio",
+    "nl": "Mentorstudio"
+   }
+  },
+  {
+   "id": "lab",
+   "at": [
+    4,
+    0
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "h": 46,
+   "roof": "#5A6A84",
+   "page": "youth",
+   "name": {
+    "en": "Science Lab",
+    "nl": "Laboratorium"
+   }
+  },
+  {
+   "id": "garden",
+   "at": [
+    1.5,
+    7.5
+   ],
+   "size": [
+    3,
+    3
+   ],
+   "h": 0,
+   "kind": "garden",
+   "page": "early-learning",
+   "name": {
+    "en": "Discovery Garden",
+    "nl": "Ontdektuin"
+   }
+  },
+  {
+   "id": "workshop",
+   "at": [
+    8,
+    2
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "h": 36,
+   "roof": "#3A465B",
+   "page": "enterprise",
+   "name": {
+    "en": "Skills Workshop",
+    "nl": "Vaardighedenwerkplaats"
+   }
+  },
+  {
+   "id": "consulting",
+   "at": [
+    9.75,
+    5.25
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "h": 44,
+   "roof": "#142846",
+   "page": "enterprise",
+   "name": {
+    "en": "Consulting House",
+    "nl": "Adviescentrum"
+   }
+  },
+  {
+   "id": "forum",
+   "at": [
+    5,
+    9.5
+   ],
+   "size": [
+    3,
+    2
+   ],
+   "h": 10,
+   "kind": "forum",
+   "page": "about",
+   "name": {
+    "en": "Project Forum",
+    "nl": "Projectforum"
+   }
+  }
+ ],
+ "spots": {
+  "gate": [
+   11.6,
+   11.6
+  ],
+  "plaza": [
+   8,
+   8
+  ]
+ },
+ "paths": [
+  [
+   "gate",
+   "plaza",
+   "hall"
+  ],
+  [
+   "plaza",
+   "garden"
+  ],
+  [
+   "plaza",
+   "forum"
+  ],
+  [
+   "plaza",
+   "consulting"
+  ],
+  [
+   "plaza",
+   "workshop"
+  ],
+  [
+   "hall",
+   "library"
+  ],
+  [
+   "hall",
+   "mentoring"
+  ],
+  [
+   "hall",
+   "lab"
+  ]
+ ],
+ "people": [
+  {
+   "id": "p1",
+   "age": "child",
+   "skin": "#8D5524",
+   "hair": "#1E1A18",
+   "style": "curly",
+   "shirt": "#8FA6CC"
+  },
+  {
+   "id": "p2",
+   "age": "child",
+   "skin": "#F1C9A0",
+   "hair": "#4A3326",
+   "style": "bun",
+   "shirt": "#3D5A87"
+  },
+  {
+   "id": "p3",
+   "age": "child",
+   "skin": "#B97A4B",
+   "hair": "#1E1A18",
+   "style": "short",
+   "shirt": "#5A6A84"
+  },
+  {
+   "id": "p4",
+   "age": "teen",
+   "skin": "#D9A066",
+   "hair": "#1E1A18",
+   "style": "long",
+   "shirt": "#3D5A87"
+  },
+  {
+   "id": "p5",
+   "age": "teen",
+   "skin": "#5A3825",
+   "hair": "#1E1A18",
+   "style": "short",
+   "shirt": "#142846"
+  },
+  {
+   "id": "p6",
+   "age": "teen",
+   "skin": "#B97A4B",
+   "hair": "#5A6A84",
+   "style": "hijab",
+   "shirt": "#3A465B"
+  },
+  {
+   "id": "p7",
+   "age": "adult",
+   "skin": "#F1C9A0",
+   "hair": "#4A3326",
+   "style": "short",
+   "shirt": "#0C0F16"
+  },
+  {
+   "id": "p8",
+   "age": "adult",
+   "skin": "#8D5524",
+   "hair": "#1E1A18",
+   "style": "bun",
+   "shirt": "#5A6A84"
+  },
+  {
+   "id": "p9",
+   "age": "adult",
+   "skin": "#D9A066",
+   "hair": "#1E1A18",
+   "style": "long",
+   "shirt": "#8FA6CC"
+  },
+  {
+   "id": "p10",
+   "age": "adult",
+   "skin": "#5A3825",
+   "hair": "#1E1A18",
+   "style": "curly",
+   "shirt": "#3D5A87"
+  },
+  {
+   "id": "p11",
+   "age": "senior",
+   "skin": "#B97A4B",
+   "hair": "#C8D0DB",
+   "style": "short",
+   "shirt": "#142846",
+   "glasses": true
+  },
+  {
+   "id": "p12",
+   "age": "senior",
+   "skin": "#F1C9A0",
+   "hair": "#C8D0DB",
+   "style": "bun",
+   "shirt": "#3A465B",
+   "glasses": true
+  }
+ ],
+ "scenes": [
+  {
+   "id": "arrival",
+   "space": "hall",
+   "page": "approach",
+   "title": {
+    "en": "Arriving",
+    "nl": "Aankomst"
+   },
+   "caption": {
+    "en": "A new student arrives and is welcomed: a first conversation about what they know and what they want to reach.",
+    "nl": "Een nieuwe student komt aan en wordt ontvangen: een eerste gesprek over wat hij al weet en wat hij wil bereiken."
+   },
+   "roles": {
+    "student": [
+     "teen",
+     "adult"
+    ],
+    "guide": [
+     "adult",
+     "senior"
+    ]
+   },
+   "steps": [
+    [
+     "place",
+     "guide",
+     "hall.right"
+    ],
+    [
+     "enter",
+     "student",
+     "gate",
+     "hall.left"
+    ],
+    [
+     "icon",
+     "student",
+     "question"
+    ],
+    [
+     "icon",
+     "guide",
+     "compass"
+    ],
+    [
+     "wait",
+     600
+    ],
+    [
+     "icon",
+     "student",
+     "path"
+    ],
+    [
+     "walk",
+     "student",
+     "hall.door"
+    ]
+   ]
+  },
+  {
+   "id": "early",
+   "space": "garden",
+   "page": "early-learning",
+   "title": {
+    "en": "Discovering",
+    "nl": "Ontdekken"
+   },
+   "caption": {
+    "en": "Children discover how things grow and fit together, with a guide and their parents close by.",
+    "nl": "Kinderen ontdekken hoe dingen groeien en in elkaar passen, met een begeleider en hun ouders dichtbij."
+   },
+   "roles": {
+    "child": [
+     "child"
+    ],
+    "friend": [
+     "child"
+    ],
+    "guide": [
+     "adult"
+    ]
+   },
+   "steps": [
+    [
+     "place",
+     "guide",
+     "garden.right"
+    ],
+    [
+     "enter",
+     "child",
+     "plaza",
+     "garden.left"
+    ],
+    [
+     "enter",
+     "friend",
+     "plaza",
+     "garden.center"
+    ],
+    [
+     "prop",
+     "garden.center",
+     "sprout"
+    ],
+    [
+     "icon",
+     "child",
+     "bulb"
+    ],
+    [
+     "icon",
+     "friend",
+     "question"
+    ],
+    [
+     "icon",
+     "guide",
+     "sprout"
+    ],
+    [
+     "prop",
+     "garden.left",
+     "blocks"
+    ]
+   ]
+  },
+  {
+   "id": "lab",
+   "space": "lab",
+   "page": "youth",
+   "title": {
+    "en": "Experimenting",
+    "nl": "Experimenteren"
+   },
+   "caption": {
+    "en": "Young people test an idea in the lab, see what happens and try again.",
+    "nl": "Jongeren testen een idee in het lab, kijken wat er gebeurt en proberen het opnieuw."
+   },
+   "roles": {
+    "a": [
+     "teen"
+    ],
+    "b": [
+     "teen"
+    ]
+   },
+   "steps": [
+    [
+     "enter",
+     "a",
+     "hall.door",
+     "lab.left"
+    ],
+    [
+     "enter",
+     "b",
+     "hall.door",
+     "lab.right"
+    ],
+    [
+     "prop",
+     "lab.center",
+     "flask"
+    ],
+    [
+     "icon",
+     "a",
+     "question"
+    ],
+    [
+     "prop",
+     "lab.center",
+     "atom"
+    ],
+    [
+     "icon",
+     "b",
+     "bulb"
+    ],
+    [
+     "icon",
+     "a",
+     "check"
+    ]
+   ]
+  },
+  {
+   "id": "mentor",
+   "space": "mentoring",
+   "page": "mentoring",
+   "title": {
+    "en": "Mentoring",
+    "nl": "Mentoring"
+   },
+   "caption": {
+    "en": "A university student works on a research question with a mentor who knows their work.",
+    "nl": "Een universiteitsstudent werkt aan een onderzoeksvraag met een mentor die zijn werk kent."
+   },
+   "roles": {
+    "student": [
+     "adult",
+     "teen"
+    ],
+    "mentor": [
+     "senior"
+    ]
+   },
+   "steps": [
+    [
+     "place",
+     "mentor",
+     "mentoring.right"
+    ],
+    [
+     "enter",
+     "student",
+     "hall.door",
+     "mentoring.left"
+    ],
+    [
+     "icon",
+     "student",
+     "book"
+    ],
+    [
+     "icon",
+     "mentor",
+     "question"
+    ],
+    [
+     "prop",
+     "mentoring.center",
+     "chart"
+    ],
+    [
+     "icon",
+     "student",
+     "bulb"
+    ],
+    [
+     "icon",
+     "mentor",
+     "check"
+    ]
+   ]
+  },
+  {
+   "id": "library",
+   "space": "library",
+   "page": "approach",
+   "title": {
+    "en": "Reading",
+    "nl": "Lezen"
+   },
+   "caption": {
+    "en": "People of every age look for sources, read and take notes in the library.",
+    "nl": "Mensen van alle leeftijden zoeken bronnen, lezen en maken aantekeningen in de bibliotheek."
+   },
+   "roles": {
+    "a": [
+     "teen",
+     "child"
+    ],
+    "b": [
+     "adult",
+     "senior"
+    ]
+   },
+   "steps": [
+    [
+     "enter",
+     "a",
+     "hall.door",
+     "library.left"
+    ],
+    [
+     "enter",
+     "b",
+     "hall.door",
+     "library.right"
+    ],
+    [
+     "icon",
+     "a",
+     "book"
+    ],
+    [
+     "icon",
+     "b",
+     "book"
+    ],
+    [
+     "prop",
+     "library.center",
+     "book"
+    ],
+    [
+     "icon",
+     "a",
+     "bulb"
+    ]
+   ]
+  },
+  {
+   "id": "skills",
+   "space": "workshop",
+   "page": "enterprise",
+   "title": {
+    "en": "New skills",
+    "nl": "Nieuwe vaardigheden"
+   },
+   "caption": {
+    "en": "An adult learns a new skill step by step, and puts it into practice.",
+    "nl": "Een volwassene leert stap voor stap een nieuwe vaardigheid en past die toe."
+   },
+   "roles": {
+    "learner": [
+     "adult"
+    ],
+    "guide": [
+     "senior",
+     "adult"
+    ]
+   },
+   "steps": [
+    [
+     "place",
+     "guide",
+     "workshop.right"
+    ],
+    [
+     "enter",
+     "learner",
+     "plaza",
+     "workshop.left"
+    ],
+    [
+     "icon",
+     "guide",
+     "gear"
+    ],
+    [
+     "icon",
+     "learner",
+     "question"
+    ],
+    [
+     "prop",
+     "workshop.center",
+     "gear"
+    ],
+    [
+     "icon",
+     "learner",
+     "check"
+    ]
+   ]
+  },
+  {
+   "id": "consulting",
+   "space": "consulting",
+   "page": "enterprise",
+   "title": {
+    "en": "Consulting",
+    "nl": "Advies"
+   },
+   "caption": {
+    "en": "A team from an organization talks through what its people need to learn with an expert.",
+    "nl": "Een team van een organisatie bespreekt met een expert wat zijn mensen moeten leren."
+   },
+   "roles": {
+    "a": [
+     "adult"
+    ],
+    "b": [
+     "adult"
+    ],
+    "expert": [
+     "senior",
+     "adult"
+    ]
+   },
+   "steps": [
+    [
+     "place",
+     "expert",
+     "consulting.right"
+    ],
+    [
+     "enter",
+     "a",
+     "gate",
+     "consulting.left"
+    ],
+    [
+     "enter",
+     "b",
+     "gate",
+     "consulting.center"
+    ],
+    [
+     "icon",
+     "a",
+     "question"
+    ],
+    [
+     "icon",
+     "expert",
+     "graph"
+    ],
+    [
+     "prop",
+     "consulting.center",
+     "chart"
+    ],
+    [
+     "icon",
+     "b",
+     "check"
+    ]
+   ]
+  },
+  {
+   "id": "forum",
+   "space": "forum",
+   "page": "about",
+   "title": {
+    "en": "Presenting",
+    "nl": "Presenteren"
+   },
+   "caption": {
+    "en": "Students present the results of their project and answer questions about it.",
+    "nl": "Studenten presenteren de resultaten van hun project en beantwoorden vragen."
+   },
+   "roles": {
+    "a": [
+     "teen"
+    ],
+    "b": [
+     "teen",
+     "adult"
+    ],
+    "audience": [
+     "adult",
+     "senior",
+     "child"
+    ]
+   },
+   "steps": [
+    [
+     "place",
+     "audience",
+     "forum.right"
+    ],
+    [
+     "enter",
+     "a",
+     "plaza",
+     "forum.left"
+    ],
+    [
+     "enter",
+     "b",
+     "plaza",
+     "forum.center"
+    ],
+    [
+     "prop",
+     "forum.screen",
+     "chart"
+    ],
+    [
+     "icon",
+     "a",
+     "bulb"
+    ],
+    [
+     "icon",
+     "audience",
+     "question"
+    ],
+    [
+     "icon",
+     "b",
+     "check"
+    ],
+    [
+     "icon",
+     "audience",
+     "star"
+    ]
+   ]
+  }
+ ]
+}

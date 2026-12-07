@@ -2,7 +2,8 @@
 """Draws the site's illustrations (assets/img/art/*.svg) and renders its PNG images with rsvg-convert:
 the Open Graph card (assets/img/og-en.png; a Dutch one is ready in card()) and apple-touch-icon.png.
 
-Original artwork, made here: flat, faceless figures of different ages, skin tones and hair, on the site's
+Original artwork, made here, in Divengine's colours (navy, black, grey, white, a steel blue accent):
+flat, faceless figures of different ages, skin tones and hair, on the site's
 motif of learning paths. No photographs, no stock images. Run it after changing a drawing or a card:
     python3 _build/art.py        (Python 3; PNGs need rsvg-convert, from librsvg)
 """
@@ -13,14 +14,14 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ART = ROOT / "assets" / "img" / "art"
 
-FOREST = "#0F3D3A"
-TEAL = "#1F7A74"
-MINT = "#CFE7E2"
-AMBER = "#E0A526"
-CLAY = "#C8553D"
-SAND = "#F1E6D3"
-PAPER = "#FAF7F2"
-INK = "#1B2B2A"
+NAVY = "#142846"
+STEEL = "#3D5A87"
+MIST = "#E3E7EE"
+ACCENT = "#8FA6CC"
+SLATE = "#5A6A84"
+CLOUD = "#E9EDF3"
+PAPER = "#FFFFFF"
+INK = "#0C0F16"
 
 SKIN = ["#5A3825", "#8D5524", "#B97A4B", "#D9A066", "#F1C9A0"]
 HAIR = {"black": "#1E1A18", "brown": "#4A3326", "grey": "#B9B4AC"}
@@ -91,16 +92,16 @@ ICONS = {
 }
 
 
-def icon(name, cx, cy, r=22, color=FOREST, bg="#FFFFFF"):
-    return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{bg}" stroke="{MINT}" stroke-width="2"/>'
+def icon(name, cx, cy, r=22, color=NAVY, bg="#FFFFFF"):
+    return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{bg}" stroke="{MIST}" stroke-width="2"/>'
             f'<g transform="translate({cx} {cy}) scale({r / 22:.2f})" fill="none" stroke="{color}" '
             f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</g>')
 
 
 def sun(cx, cy, r):
     rays = "".join(f'<path d="M0 {-r - 8}v-10" transform="rotate({a})"/>' for a in range(0, 360, 45))
-    return (f'<g transform="translate({cx} {cy})"><circle r="{r}" fill="{AMBER}"/>'
-            f'<g stroke="{AMBER}" stroke-width="4" stroke-linecap="round">{rays}</g></g>')
+    return (f'<g transform="translate({cx} {cy})"><circle r="{r}" fill="{ACCENT}"/>'
+            f'<g stroke="{ACCENT}" stroke-width="4" stroke-linecap="round">{rays}</g></g>')
 
 
 def svg(w, h, body, label):
@@ -110,22 +111,22 @@ def svg(w, h, body, label):
 
 def hero():
     paths = (
-        f'<path d="M30 470 C190 450 170 320 300 312 S470 190 560 96" fill="none" stroke="{TEAL}" stroke-width="5" stroke-linecap="round"/>'
-        f'<path d="M30 372 C150 352 220 420 330 392 S520 270 560 96" fill="none" stroke="{AMBER}" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>'
-        f'<path d="M110 510 C260 510 380 430 418 314 S520 156 560 96" fill="none" stroke="{CLAY}" stroke-width="4" stroke-dasharray="14 10" stroke-linecap="round" opacity=".8"/>'
+        f'<path d="M30 470 C190 450 170 320 300 312 S470 190 560 96" fill="none" stroke="{STEEL}" stroke-width="5" stroke-linecap="round"/>'
+        f'<path d="M30 372 C150 352 220 420 330 392 S520 270 560 96" fill="none" stroke="{ACCENT}" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>'
+        f'<path d="M110 510 C260 510 380 430 418 314 S520 156 560 96" fill="none" stroke="{SLATE}" stroke-width="4" stroke-dasharray="14 10" stroke-linecap="round" opacity=".8"/>'
     )
-    blobs = (f'<path d="M80 120 C160 30 330 40 400 110 S560 230 520 330 S330 470 200 430 S10 220 80 120Z" fill="{MINT}" opacity=".55"/>'
-             f'<circle cx="540" cy="420" r="70" fill="{SAND}"/>')
+    blobs = (f'<path d="M80 120 C160 30 330 40 400 110 S560 230 520 330 S330 470 200 430 S10 220 80 120Z" fill="{MIST}" opacity=".55"/>'
+             f'<circle cx="540" cy="420" r="70" fill="{CLOUD}"/>')
     people = (
-        badge("h1", 120, 420, 50, SAND, person(120, 410, 0.95, SKIN[1], HAIR["black"], "curly", AMBER))
-        + badge("h2", 300, 300, 54, "#E5F1EE", person(300, 290, 1.05, SKIN[3], HAIR["black"], "long", TEAL))
-        + badge("h3", 440, 400, 50, SAND, person(440, 390, 1.0, SKIN[2], CLAY, "hijab", FOREST))
-        + badge("h4", 210, 170, 50, "#E5F1EE", person(210, 160, 1.0, SKIN[4], HAIR["brown"], "short", CLAY)
+        badge("h1", 120, 420, 50, CLOUD, person(120, 410, 0.95, SKIN[1], HAIR["black"], "curly", ACCENT))
+        + badge("h2", 300, 300, 54, "#EEF1F6", person(300, 290, 1.05, SKIN[3], HAIR["black"], "long", STEEL))
+        + badge("h3", 440, 400, 50, CLOUD, person(440, 390, 1.0, SKIN[2], SLATE, "hijab", NAVY))
+        + badge("h4", 210, 170, 50, "#EEF1F6", person(210, 160, 1.0, SKIN[4], HAIR["brown"], "short", SLATE)
                 + glasses(210, 160, 1.0))
     )
     icons = icon("book", 360, 180) + icon("flask", 500, 250) + icon("bulb", 90, 280) + icon("graph", 300, 450)
     dots = "".join(f'<circle cx="{x}" cy="{y}" r="6" fill="{c}"/>' for x, y, c in
-                   ((170, 395, TEAL), (372, 270, TEAL), (470, 302, AMBER), (520, 170, CLAY)))
+                   ((170, 395, STEEL), (372, 270, STEEL), (470, 302, ACCENT), (520, 170, SLATE)))
     return svg(640, 540, blobs + paths + dots + sun(560, 96, 26) + people + icons,
                "Learning paths of different people, a child, a young woman, a woman in a hijab and a man "
                "with glasses, rising towards the same sun")
@@ -138,39 +139,39 @@ def scene(uid, bg, figures, icons):
 
 
 def early():
-    figs = (person(190, 170, 1.55, SKIN[0], HAIR["black"], "bun", TEAL)
-            + person(300, 215, 1.05, SKIN[1], HAIR["black"], "curly", AMBER))
-    blocks = (f'<rect x="352" y="284" width="34" height="34" rx="5" fill="{CLAY}"/>'
-              f'<rect x="390" y="284" width="34" height="34" rx="5" fill="{AMBER}"/>'
-              f'<rect x="371" y="248" width="34" height="34" rx="5" fill="{FOREST}"/>')
-    body = scene("e", "#FBEFD8", figs + blocks, icon("sprout", 80, 80) + icon("compass", 400, 70) + icon("atom", 70, 250))
+    figs = (person(190, 170, 1.55, SKIN[0], HAIR["black"], "bun", STEEL)
+            + person(300, 215, 1.05, SKIN[1], HAIR["black"], "curly", ACCENT))
+    blocks = (f'<rect x="352" y="284" width="34" height="34" rx="5" fill="{SLATE}"/>'
+              f'<rect x="390" y="284" width="34" height="34" rx="5" fill="{ACCENT}"/>'
+              f'<rect x="371" y="248" width="34" height="34" rx="5" fill="{NAVY}"/>')
+    body = scene("e", "#EEF1F6", figs + blocks, icon("sprout", 80, 80) + icon("compass", 400, 70) + icon("atom", 70, 250))
     return svg(480, 340, body, "A mother and a young child exploring together, with building blocks, a sprout and a compass")
 
 
 def youth():
-    figs = (person(180, 175, 1.25, SKIN[2], HAIR["black"], "short", FOREST)
-            + person(300, 180, 1.2, SKIN[4], HAIR["brown"], "long", CLAY))
-    net = (f'<g stroke="{TEAL}" stroke-width="3" fill="{PAPER}"><path d="M370 110 L420 150 L380 200 L430 240" fill="none"/>'
+    figs = (person(180, 175, 1.25, SKIN[2], HAIR["black"], "short", NAVY)
+            + person(300, 180, 1.2, SKIN[4], HAIR["brown"], "long", SLATE))
+    net = (f'<g stroke="{STEEL}" stroke-width="3" fill="{PAPER}"><path d="M370 110 L420 150 L380 200 L430 240" fill="none"/>'
            f'<circle cx="370" cy="110" r="9"/><circle cx="420" cy="150" r="9"/><circle cx="380" cy="200" r="9"/><circle cx="430" cy="240" r="9"/></g>')
-    body = scene("y", "#E3F0EC", figs + net, icon("atom", 80, 80) + icon("graph", 70, 250) + icon("bulb", 250, 60))
+    body = scene("y", "#E8EDF5", figs + net, icon("atom", 80, 80) + icon("graph", 70, 250) + icon("bulb", 250, 60))
     return svg(480, 340, body, "Two teenagers with a network of connected ideas, an atom and a light bulb")
 
 
 def mentoring():
     figs = (person(170, 170, 1.35, SKIN[3], HAIR["grey"], "short", INK) + glasses(170, 170, 1.35)
-            + person(300, 180, 1.25, SKIN[1], CLAY, "hijab", TEAL))
-    rise = f'<path d="M330 300 C370 280 380 230 410 200 S440 140 440 120" fill="none" stroke="{AMBER}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 11"/>'
-    body = scene("m", "#F3E7D8", figs + rise, icon("book", 80, 80) + icon("flag", 430, 90) + icon("compass", 70, 250))
+            + person(300, 180, 1.25, SKIN[1], SLATE, "hijab", STEEL))
+    rise = f'<path d="M330 300 C370 280 380 230 410 200 S440 140 440 120" fill="none" stroke="{ACCENT}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 11"/>'
+    body = scene("m", "#E9EDF3", figs + rise, icon("book", 80, 80) + icon("flag", 430, 90) + icon("compass", 70, 250))
     return svg(480, 340, body, "An older mentor with glasses and a young woman in a hijab, with a book, a compass and a path to a flag")
 
 
 def enterprise():
-    figs = (person(140, 190, 1.1, SKIN[4], HAIR["brown"], "bun", FOREST)
-            + person(240, 175, 1.2, SKIN[0], HAIR["black"], "short", CLAY)
-            + person(340, 190, 1.1, SKIN[2], HAIR["black"], "long", TEAL))
-    bars = (f'<g fill="{AMBER}"><rect x="380" y="70" width="16" height="40" rx="3"/>'
+    figs = (person(140, 190, 1.1, SKIN[4], HAIR["brown"], "bun", NAVY)
+            + person(240, 175, 1.2, SKIN[0], HAIR["black"], "short", SLATE)
+            + person(340, 190, 1.1, SKIN[2], HAIR["black"], "long", STEEL))
+    bars = (f'<g fill="{ACCENT}"><rect x="380" y="70" width="16" height="40" rx="3"/>'
             f'<rect x="402" y="55" width="16" height="55" rx="3"/><rect x="424" y="38" width="16" height="72" rx="3"/></g>')
-    body = scene("n", "#E6EEF0", figs + bars, icon("graph", 80, 80) + icon("bulb", 70, 250))
+    body = scene("n", "#E6EAF1", figs + bars, icon("graph", 80, 80) + icon("bulb", 70, 250))
     return svg(480, 340, body, "A team of three colleagues of different backgrounds, with rising bars and connected ideas")
 
 
@@ -183,17 +184,17 @@ def card(lang):
     art = hero().split(">", 1)[1].rsplit("</svg>", 1)[0]
     body = (f'<rect width="1200" height="630" fill="{PAPER}"/>'
             f'<g transform="translate(70 70) scale(.62)">{mark}</g>'
-            f'<text x="70" y="250" font-family="Bitstream Charter, serif" font-size="54" font-weight="bold" fill="{FOREST}">{t[0]}</text>'
+            f'<text x="70" y="250" font-family="Bitstream Charter, serif" font-size="54" font-weight="bold" fill="{NAVY}">{t[0]}</text>'
             f'<text x="70" y="330" font-family="Bitstream Charter, serif" font-size="36" fill="{INK}">{t[1]}</text>'
-            f'<rect x="70" y="420" width="{len(t[2]) * 11.5 + 44:.0f}" height="50" rx="25" fill="{MINT}"/>'
-            f'<text x="90" y="453" font-family="Lato, sans-serif" font-size="24" fill="{FOREST}">{t[2]}</text>'
+            f'<rect x="70" y="420" width="{len(t[2]) * 11.5 + 44:.0f}" height="50" rx="25" fill="{MIST}"/>'
+            f'<text x="90" y="453" font-family="Lato, sans-serif" font-size="24" fill="{NAVY}">{t[2]}</text>'
             f'<g transform="translate(650 60) scale(.84)">{art}</g>')
     return svg(1200, 630, body, t[0])
 
 
 def icon_card():
     mark = (ROOT / "assets" / "img" / "mark.svg").read_text().split(">", 1)[1].rsplit("</svg>", 1)[0]
-    return svg(180, 180, f'<rect width="180" height="180" fill="{FOREST}"/><g transform="translate(18 24) scale(1)">{mark}</g>',
+    return svg(180, 180, f'<rect width="180" height="180" fill="{NAVY}"/><g transform="translate(18 24) scale(1)">{mark}</g>',
                "Divengine Virtual Institute")
 
 

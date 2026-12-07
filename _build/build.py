@@ -21,6 +21,8 @@ import html
 import json
 import pathlib
 import re
+import shutil
+import subprocess
 import urllib.parse
 import xml.sax.saxutils
 
@@ -77,6 +79,52 @@ TEXT = {
 }
 
 ART_SIZES = {"hero": (640, 540)}
+CAMPUS = ROOT / "_build" / "campus.json"
+
+
+def campus(lang, pages):
+    """The campus of the home page's hero: the static picture (drawn by _build/campus-snapshot.js with the
+    same code as the live campus), the caption, the scene buttons, real links to the institute's pages
+    and the campus data for assets/js/campus.js, in one language."""
+    data = json.loads(CAMPUS.read_text(encoding="utf-8"))
+    ui = data["ui"][lang]
+    page = lambda key: pages[(lang, key)]
+    svg = ROOT / "assets" / "img" / "art" / f"campus-{lang}.svg"
+    node = shutil.which("node")
+    if not node:
+        raise SystemExit("node is needed to draw the campus picture (_build/campus-snapshot.js)")
+    subprocess.run([node, str(ROOT / "_build" / "campus-snapshot.js"), str(CAMPUS), lang, str(svg)], check=True)
+    scenes = []
+    for sc in data["scenes"]:
+        scenes.append({"id": sc["id"], "space": sc["space"], "roles": sc["roles"], "steps": sc["steps"],
+                       "title": sc["title"][lang], "caption": sc["caption"][lang],
+                       "href": page(sc["page"])["path"], "pageName": page(sc["page"])["crumb"]})
+    live = {"lang": lang, "grid": data["grid"], "label": data["label"][lang], "ui": ui,
+            "spaces": [{**s, "name": {lang: s["name"][lang]}} for s in data["spaces"]],
+            "spots": data["spots"], "paths": data["paths"], "people": data["people"], "scenes": scenes}
+    blob = json.dumps(live, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    names = ", ".join(s["name"][lang] for s in data["spaces"])
+    links, seen = [], set()
+    for key in ("early-learning", "youth", "mentoring", "enterprise", "approach", "about"):
+        if key not in seen:
+            seen.add(key)
+            links.append('<li><a href="%s">%s</a></li>' % (page(key)["path"], html.escape(page(key)["crumb"])))
+    buttons = "".join('<button type="button" data-scene="%s" aria-pressed="false" hidden>%s</button>'
+                      % (sc["id"], html.escape(sc["title"])) for sc in scenes)
+    return f"""<div class="campus">
+  <div class="campus-stage">
+    <img class="campus-static" src="/assets/img/art/campus-{lang}.svg" width="860" height="573" alt="{html.escape(ui['region'])}: {html.escape(names)}." fetchpriority="high">
+    <p class="campus-label">{html.escape(data['label'][lang])}</p>
+  </div>
+  <div class="campus-bar">
+    <button class="campus-toggle" type="button" aria-pressed="false" hidden>{html.escape(ui['pause'])}</button>
+    <p class="campus-caption"><strong class="campus-title">{html.escape(ui['tour'])}</strong> <span class="campus-text">{html.escape(ui['intro'])}</span> <a href="{page('approach')['path']}">{html.escape(ui['discover'])} {html.escape(page('approach')['crumb'])}</a></p>
+  </div>
+  <div class="campus-scenes" role="group" aria-label="{html.escape(ui['scenes'])}">{buttons}</div>
+  <nav class="campus-links" aria-label="{html.escape(ui['explore'])}"><span>{html.escape(ui['explore'])}:</span><ul>{"".join(links)}</ul></nav>
+  <script type="application/json" class="campus-data">{blob}</script>
+</div>
+<script src="/assets/js/campus.js" defer></script>"""
 
 
 def art(spec):
@@ -116,6 +164,8 @@ def expand(meta, pages):
     body = re.sub(r"\{\{mail:([^}]+)\}\}", lambda m: html.escape(mailto(m.group(1)), quote=True), body)
     body = re.sub(r"\{\{link:([a-z0-9-]+)\}\}", lambda m: pages[(lang, m.group(1))]["path"], body)
     body = body.replace("{{email}}", EMAIL)
+    if "{{campus}}" in body:
+        body = body.replace("{{campus}}", campus(lang, pages))
     left = re.findall(r"\{\{[^}]*\}\}", body)
     if left:
         raise SystemExit(f"{meta['source'].name}: unexpanded {left}")
@@ -167,7 +217,7 @@ gtag("config", "G-19TCKCQLK7");
 <link rel="canonical" href="{url}">
 <meta name="robots" content="{robots}">
 {alternates}
-<meta name="theme-color" content="#0F3D3A">
+<meta name="theme-color" content="#142846">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{name}">
 <meta property="og:locale" content="{locale}">
@@ -296,7 +346,7 @@ REDIRECT = """<!doctype html>
 <link rel="canonical" href="{target}">
 <meta http-equiv="refresh" content="0; url={target}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>body{{font:17px/1.6 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#1B2B2A}}a{{color:#1F7A74}}</style>
+<style>body{{font:17px/1.6 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#0C0F16}}a{{color:#3D5A87}}</style>
 </head>
 <body>
 <p>Divengine Studio now lives on divengine.org: <a href="{target}">{target}</a></p>
