@@ -91,8 +91,8 @@ browser: load time, frame rate and behaviour on phones and modest computers are 
 
 ## Campus in 3D (v0.2 and v0.3, English home page)
 
-The home page's hero shows the campus in a real-time Three.js scene, over the SVG campus (v0.1), which
-stays as the reference and the fallback.
+The home page's hero shows the campus in a real-time Three.js scene. The SVG campus (v0.1) is only the
+fallback: the picture shown before the 3D scene loads, and the campus without WebGL or with reduced motion.
 
 - v0.2 (task 594) was a vertical slice: the Science Lab, which opens (front walls fade, roof lifts) while
   two students wire a battery, a switch and a lamp and light it.
@@ -154,7 +154,6 @@ Loading and fallback:
 - The 3D scene loads only if WebGL works, prefers-reduced-motion is off and the campus is on screen. It then
   waits for an idle moment, stops the SVG tour and takes over the stage.
 - If Three.js fails to load, or the WebGL context is lost, the SVG campus comes back.
-- `?campus=svg` keeps v0.1.
 - Like v0.1, the scene runs only while it is on screen and the tab is visible.
 
 Weight (gzip) of what the campus adds to the home page: v0.1 about 24 KB (HTML, CSS, campus.js and the

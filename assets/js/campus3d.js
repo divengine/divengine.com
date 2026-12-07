@@ -19,7 +19,7 @@
 // It loads only when it can help: WebGL available, no prefers-reduced-motion, and the campus on screen.
 // Three.js (0.187.0, MIT) is served from this site: assets/vendor/three/, a bundle of only the classes used
 // here (_build/three/). Until it loads, and whenever it cannot, the SVG campus is what visitors see. The
-// campus data (spaces, paths, people, scenes) is the same JSON the SVG campus reads. ?campus=svg keeps v0.1.
+// campus data (spaces, paths, people, scenes) is the same JSON the SVG campus reads.
 
 // ---------------------------------------------------------------- camera shots (no DOM, testable in node)
 // A rig is where the camera looks (t), how far it is (r), and from where: azimuth (az, degrees, 0 = from
@@ -129,7 +129,7 @@ function webgl() {
   }
 }
 
-if (root && new URLSearchParams(location.search).get("campus") !== "svg" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && webgl()) {
+if (root && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && webgl()) {
   // Wait until the campus is on screen and the browser is idle, then load Three.js
   const io = new IntersectionObserver((entries) => {
     if (!entries[0].isIntersecting) return;
