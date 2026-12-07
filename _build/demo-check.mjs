@@ -1,6 +1,6 @@
 // Checks the demo's logic without a browser: the catalog, the rules and the whole flow of a visit through
 // the session and the simulated adapter (welcome, campus, lab, activity, wrong and right answers, journal,
-// back to the campus, reset).   node _build/demo-check.mjs
+// back to the campus, reset), and the limits of the strategic camera.   node _build/demo-check.mjs
 import fs from "fs";
 const repo = new URL("..", import.meta.url).pathname;
 const { check, evaluate } = await import(repo + "assets/js/demo/rules.js");
@@ -49,5 +49,15 @@ ok(s.state.view === "campus" && s.state.journal.length === 2, "back to the campu
 await s.reset();
 ok(s.state.view === "welcome" && s.state.journal.length === 0, "reset forgets everything");
 ok(["view", "select", "try", "check", "journal", "reset"].every((e) => events.includes(e)), "all events emitted");
+// The strategic camera (task 603): limits and panning in the camera's own directions
+const { clampRig, panRig, LIMITS } = await import(repo + "assets/js/demo/camera.js");
+const g = raw.campus.grid;
+const far = clampRig({ t: [99, 0.3, -99], r: 999, az: 40, el: 5 }, g);
+ok(far.t[0] === g + LIMITS.margin && far.t[2] === -LIMITS.margin && far.r === LIMITS.rMax && far.el === LIMITS.elMin, "camera kept over the campus, distance and tilt bounded");
+ok(clampRig({ t: [6, 0, 6], r: 0.1, az: 0, el: 90 }, g).r === LIMITS.rMin, "zoom has a nearest distance");
+const fwd = panRig({ t: [6, 0, 6], r: 10, az: 0, el: 40 }, 0, 1);
+ok(Math.abs(fwd.t[0] - 6) < 1e-9 && Math.abs(fwd.t[2] - 5) < 1e-9, "forward moves away from the camera");
+const rgt = panRig({ t: [6, 0, 6], r: 10, az: 90, el: 40 }, 1, 0);
+ok(Math.abs(rgt.t[0] - 6) < 1e-9 && Math.abs(rgt.t[2] - 5) < 1e-9, "right is to the camera's right when it has turned");
 console.log(fails ? `${fails} problem(s)` : "demo logic: all checks pass");
 process.exit(fails ? 1 : 0);

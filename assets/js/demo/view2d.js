@@ -1,7 +1,7 @@
 // The demo's 2D view, used without WebGL (or if the 3D view fails): the campus map as a picture (the SVG
 // campus drawn at build time), and inside the lab a small drawing in HTML and CSS whose lamp, light and
 // students follow the activity. Same interface as view3d.js, without camera controls (hasCamera = false);
-// spaces are chosen in the HTML list, which is the same in both views.
+// spaces are chosen in the HTML list of places, which is the same in both views.
 
 export function createView2D(stage, raw) {
   const wrap = document.createElement("div");
@@ -19,7 +19,7 @@ export function createView2D(stage, raw) {
         <div class="lab2d-people"><span class="lab2d-person"></span><span class="lab2d-person lab2d-person--b"></span></div>
       </div>
     </div>
-    <p class="demo-2d-note">2D view: this browser cannot show the 3D campus, so the map is a picture. Choose a place in the list.</p>`;
+    <p class="demo-2d-note">2D view: this browser cannot show the 3D campus, so the map is a picture. Choose a place in Places.</p>`;
   stage.append(wrap);
   const map = wrap.querySelector(".demo-2d-map"), labEl = wrap.querySelector(".demo-2d-lab");
   let view = "welcome";
@@ -39,7 +39,9 @@ export function createView2D(stage, raw) {
       labEl.classList.toggle("is-wired", operatorChosen);
       labEl.classList.toggle("is-lit", light);
     },
-    rotate() {}, zoom() {}, resetView() {},
+    rotate() {}, zoom() {}, pan() {}, panTo() {}, resetView() {},
+    // the HUD covers part of the stage: the picture and the lab are drawn in the rest
+    setInset({ right = 0, bottom = 0 }) { wrap.style.right = `${Math.max(0, right)}px`; wrap.style.bottom = `${Math.max(0, bottom)}px`; },
     dispose() { wrap.remove(); },
   };
 }

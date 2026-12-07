@@ -186,7 +186,29 @@ example learner (Maya, 15, not a real person) and does the whole walk on their o
 6. find each attempt in the journal, as demonstration evidence (one exercise is evidence, not mastery);
 7. go back to the campus.
 
-Help explains the controls, and Reset starts again. There is no currency, XP, ranking or prize, and nothing
+Help explains the controls, and Reset starts again.
+
+Since task 603 (Demo v0.1a) the page is a full-window campus application, not a page with a scene in it:
+- the world fills the window under a compact bar: the way back to divengine.com, the concept label, the
+  example learner and her goal, and Campus, Journal (with its count), Help and Reset;
+- a HUD in HTML floats over it: Places (the list of the eight places, in a drawer), the contextual panel
+  (what the selected place is for, whether it is available, and Enter building only where there is
+  something inside; it can be hidden down to its title), the journal (in the same drawer as Places, without
+  changing where the visitor is), and, in 3D, the camera buttons and a minimap;
+- the strategic camera (`assets/js/demo/camera.js`) starts high and oblique over the campus and moves only
+  when the visitor moves it: drag to pan, right button or Shift and drag to turn, the wheel to zoom; on a
+  touch screen one finger pans, two pinch and twist; keys on the map (arrows or WASD, Q and E, plus and
+  minus, Home); and the buttons. Distance, tilt and panning are bounded to the campus; a press that moves
+  more than a few pixels is a drag and never selects;
+- the selected place has a navy footprint on the ground, a pin and its name; the place under the pointer
+  shows its name;
+- the minimap (`assets/js/demo/minimap.js`) is a small SVG in the scene's own grid coordinates, with no
+  second renderer: it shows where the camera looks, a click on a place selects it and a click on the ground
+  moves the camera there. It is hidden from assistive technology because Places and the keys do the same;
+- the panel covers the right of the window (or the bottom, on a phone): the camera frames the scene in the
+  part that stays free (a view offset), so the HUD does not hide what is being looked at;
+- on a phone the bar takes two lines, the panel is a bottom sheet that can be hidden, the camera buttons
+  are a column on the right (turn, zoom, whole campus; panning is by finger) and there is no minimap. There is no currency, XP, ranking or prize, and nothing
 is stored or sent: the state lives in the tab's memory.
 
 Layers, so that each can be replaced on its own:
@@ -200,9 +222,11 @@ Layers, so that each can be replaced on its own:
 - session: `assets/js/demo/session.js`. State (view, space, activity, operator, inputs, result, journal),
   actions (`enter`, `select`, `enterSpace`, `openActivity`, `setInput`, `setOperator`, `check`,
   `backToLab`, `backToCampus`, `reset`) and events (`view`, `select`, `try`, `check`, `journal`, `reset`).
-- views: `assets/js/demo/view3d.js` and `view2d.js`, with the same interface; `app.js` wires them to the HTML.
+- views: `assets/js/demo/view3d.js` and `view2d.js`, with the same interface (select, show, setLab, the
+  camera moves, setInset, dispose); `camera.js` (limits and gestures, no Three.js) and `minimap.js`.
+- shell: `app.js` wires the HUD, the panel and the keys to the session and the view.
   - The 3D view reuses the v0.3 campus through `assets/js/campus-scene.js`, which the home page's hero
-    uses too. The camera is the visitor's: drag, or Turn, Zoom and Whole campus. It draws only when
+    uses too. The camera is the visitor's, and it does nothing inside the lab. It draws only when
     something changes, and frees the renderer and its WebGL context when the page is left. Under reduced
     motion, camera moves are instant.
   - Without WebGL, or if the 3D view fails, the 2D view shows the campus picture and a small lab in CSS, and
@@ -211,19 +235,22 @@ Layers, so that each can be replaced on its own:
     with Escape.
 
 Checks, without a browser:
-- `node _build/demo-check.mjs`: the catalog, the rules and the whole flow through the session.
+- `node _build/demo-check.mjs`: the catalog, the rules, the whole flow through the session and the camera's
+  limits.
 - During development, the whole page was also walked in jsdom (a DOM emulation, 2D view, and the fallback
-  when 3D cannot start), and the 3D view was driven with a stub renderer (selection, lab, light, camera,
-  picking, dispose).
+  when 3D cannot start; Places, journal, Campus, Hide and Escape), and the 3D view was driven with a stub
+  renderer (selection and its highlight, lab, light, camera limits, pan, turn, wheel, a drag that does not
+  select, picking, the HUD's inset, dispose).
 
 Weight (gzip):
-- with the 3D view, about 172 KB: page 4 KB, CSS 9 KB, demo scripts 12 KB, campus-scene.js 11 KB, Three.js
-  137 KB;
-- with the 2D view, about 27 KB;
+- with the 3D view, about 180 KB: page 5 KB, CSS 10 KB, demo scripts 17 KB, campus-scene.js 11 KB,
+  Three.js 137 KB;
+- with the 2D view, about 30 KB;
 - plus the fonts (115 KB, shared with the site) and the consent banner.
 
 Expected costs: one WebGL context, about 230 draw objects and 22,000 triangles per frame, drawn only on
-change. Frame time and behaviour on phones were not measured.
+change (a drag draws once per pointer event, at most once per frame). Frame time, load time, behaviour on
+phones and touch gestures on real devices were not measured or tried.
 
 ## Analytics, cookies and privacy
 

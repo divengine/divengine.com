@@ -1,14 +1,17 @@
 // Demo v0.1 of Divengine Virtual Institute's campus (task 600): the first walk through the institute that
 // a visitor can do on their own. Enter as an example learner, choose a place on the campus, go into the
 // Science Lab, solve a programming-logic activity, read the feedback, see the attempt in the journal, and
-// go back to the campus. Everything is HTML (panel, list of places, controls, dialogs); the 3D campus
-// (view3d.js) or, without WebGL, a 2D view (view2d.js) shows where you are.
+// go back to the campus. Since task 603 the page is a full-window campus application: the world fills the
+// window under a HUD (bar, places, camera, minimap, contextual panel, journal), and the camera is the
+// visitor's (camera.js). Every control is HTML; the 3D campus (view3d.js) or, without WebGL, a 2D view
+// (view2d.js) shows where you are.
 //
 // Layers, each replaceable on its own:
 //   catalog   _build/demo.json and _build/campus.json, inlined in the page by _build/build.py
 //   adapter   adapter.js: simulated data in this tab's memory (the contract a real service would follow)
 //   rules     rules.js: how an answer is checked; session.js: where the visitor is and what they did
-//   views     view3d.js / view2d.js, same interface; app.js (this file) wires them to the HTML
+//   views     view3d.js / view2d.js, same interface; camera.js (limits and gestures); minimap.js
+//   shell     app.js (this file): the HUD, the panel, the keys, wired to the session and the view
 // One renderer at most, drawing only when something changes; it is freed when the page is left.
 // Nothing is stored or sent: closing or reloading the tab starts again.
 import { createMockAdapter } from "./adapter.js";
@@ -24,18 +27,19 @@ const space = (id) => catalog.spaces.find((s) => s.id === id);
 const activity = (id) => catalog.activities[id];
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const stage = $("demo-stage"), panel = $("demo-panel"), places = $("demo-places"), cameraBar = $("demo-camera");
-const journalDlg = $("demo-journal"), helpDlg = $("demo-help");
+const root = $("demo"), world = $("demo-world"), stage = $("demo-stage"), panelBox = $("demo-panel"), panel = $("demo-panel-body");
+const places = $("demo-places"), placesToggle = $("demo-places-toggle"), cameraBar = $("demo-camera"), minimapBox = $("demo-minimap");
+const journal = $("demo-journal"), journalOpen = $("demo-journal-open"), helpDlg = $("demo-help"), collapse = $("demo-collapse");
+const names = Object.fromEntries(catalog.spaces.map((s) => [s.id, s.name]));
 
 // ---------------------------------------------------------------- the learner, the tools, the places
 const p = catalog.profile;
 $("demo-learner").innerHTML = `<span class="demo-avatar" aria-hidden="true">${esc(p.name[0])}</span>
   <span class="demo-who"><strong>${esc(p.name)}, ${p.age}</strong><small>${esc(p.note)}</small></span>
   <span class="demo-goal"><small>Current goal</small>${esc(p.goal)}</span>`;
-["demo-journal-open", "demo-help-open", "demo-reset"].forEach((id) => ($(id).hidden = false));
-places.innerHTML = `<h2 class="demo-places-title">Places on the campus</h2><ul>${catalog.spaces.map((s) => `
-  <li><button type="button" data-space="${s.id}" aria-pressed="false"><span>${esc(s.name)}</span><small>${s.status === "available" ? "Activity in this demo" : "Preview"}</small></button></li>`).join("")}</ul>`;
-places.hidden = false;
+["demo-nav-campus", "demo-journal-open", "demo-help-open", "demo-reset", "demo-places-toggle", "demo-collapse"].forEach((id) => ($(id).hidden = false));
+places.innerHTML = `<div class="demo-drawer-head"><h2 class="demo-places-title" tabindex="-1">Places on the campus</h2><button type="button" class="demo-close" data-action="close">Close</button></div><ul>${catalog.spaces.map((s) => `
+  <li><button type="button" data-space="${s.id}" aria-pressed="false"><span>${esc(s.name)}</span><small>${s.status === "available" ? "Available: Science Lab activity" : "Preview"}</small></button></li>`).join("")}</ul>`;
 
 // ---------------------------------------------------------------- the view: 3D if the browser can, else 2D
 function webgl() {
@@ -46,13 +50,13 @@ function webgl() {
     return false;
   }
 }
-let view = null;
+let view = null, minimap = null;
 stage.innerHTML = '<p class="demo-loading">Loading the campus...</p>';
 if (webgl()) {
   try {
     const { createView3D } = await import("./view3d.js");
     stage.innerHTML = "";
-    view = await createView3D(stage, raw, { reduced, onPick: (id) => choosePlace(id) });
+    view = await createView3D(stage, raw, { reduced, names, onPick: (id) => choosePlace(id), onCamera: (rig) => minimap && minimap.update(rig) });
     console.info("[demo] 3D view");
   } catch (e) {
     console.error("[demo] the 3D view could not start; using the 2D view.", e);
@@ -64,7 +68,14 @@ if (!view) {
   stage.innerHTML = "";
   view = createView2D(stage, raw);
 }
-window.addEventListener("pagehide", () => view && view.dispose());
+if (view.hasCamera) {
+  const { createMinimap } = await import("./minimap.js");
+  minimap = createMinimap(minimapBox, raw.campus, catalog.spaces, { onPick: (id) => choosePlace(id), onPan: (x, z) => view.panTo(x, z) });
+  minimapBox.hidden = false;
+  stage.tabIndex = 0; // the map takes the camera keys when it has the focus
+}
+root.classList.add(view.hasCamera ? "has-3d" : "has-2d");
+window.addEventListener("pagehide", () => { view && view.dispose(); minimap && minimap.dispose(); });
 
 // ---------------------------------------------------------------- the panel, one view at a time
 const attemptsOf = (id) => session.state.journal.filter((e) => e.activityId === id);
@@ -88,7 +99,7 @@ function renderPanel() {
   } else if (st.view === "campus" && !st.space) {
     h = `<p class="demo-kicker">The campus</p>
       <h2 tabindex="-1">Choose a place</h2>
-      <p>Select a building on the map${view.hasCamera ? " (drag to look around)" : ""}, or in the list of places. Each one is a part of the institute.</p>
+      <p>Select a building on the map${view.hasCamera ? " (drag to move, the wheel or the buttons to zoom and turn)" : ""}, or in Places. Each one is a part of the institute.</p>
       <p>Only the <strong>Science Lab</strong> has an activity in this demo; the others show what they will be for.</p>
       <div class="demo-actions"><button type="button" class="demo-primary" data-action="go-lab">Go to the Science Lab</button></div>`;
   } else if (st.view === "campus") {
@@ -99,8 +110,8 @@ function renderPanel() {
       <p>${esc(s.purpose)}</p>
       ${open ? `<p>Inside: <strong>${esc(activity(s.activities[0]).title)}</strong>, an activity on programming logic.</p>` : `<p class="demo-muted">There is nothing to do here yet: this place will open as the institute grows.</p>`}
       <div class="demo-actions">
-        ${open ? `<button type="button" class="demo-primary" data-action="enter-space">Enter the ${esc(s.name)}</button>` : ""}
-        <button type="button" data-action="overview">Back to the whole campus</button>
+        ${open ? `<button type="button" class="demo-primary" data-action="enter-space">Enter building</button>` : ""}
+        <button type="button" data-action="overview">Whole campus</button>
       </div>
       <p class="demo-more">Part of <a href="${esc(s.href)}">${esc(s.pageName)}</a> (opens the institute's page).</p>`;
   } else if (st.view === "lab") {
@@ -131,6 +142,7 @@ function renderPanel() {
       <div class="demo-actions"><button type="button" data-action="back-lab">Back to the lab</button></div>`;
   }
   panel.innerHTML = h;
+  $("demo-panel-title").textContent = panel.querySelector("h2").textContent;
   if (st.view === "activity") updateActivity();
   if (st.view === "activity" && st.result) updateResult();
 }
@@ -163,7 +175,7 @@ function updateResult(message) {
     <p class="demo-feedback ${r.solved ? "is-ok" : ""}">${esc(r.feedback)}</p>
     ${entry ? `<p class="demo-muted">Saved in your journal as attempt ${entry.n}.</p>` : ""}
     <div class="demo-actions">
-      <button type="button" data-action="open-journal">Open the journal</button>
+      <button type="button" data-action="open-journal" aria-controls="demo-journal">Open the journal</button>
       ${r.solved ? '<button type="button" class="demo-primary" data-action="back-campus">Back to the campus</button>' : ""}
     </div>`;
 }
@@ -186,17 +198,54 @@ function syncScene() {
   view.setLab({ dark: st.inputs.dark, presence: st.inputs.presence, operatorChosen: !!st.operator, light: session.output() === true });
 }
 function syncPlaces() {
-  places.querySelectorAll("[data-space]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.space === session.state.space)));
-  cameraBar.hidden = !view.hasCamera || !(session.state.view === "campus" || session.state.view === "welcome");
+  const st = session.state;
+  places.querySelectorAll("[data-space]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.space === st.space)));
+  minimap && minimap.select(st.space);
+  const outside = st.view === "campus" || st.view === "welcome";
+  cameraBar.hidden = !view.hasCamera || !outside;
+  minimapBox.hidden = !view.hasCamera || !outside;
+  root.dataset.view = st.view;
 }
+
+// ---------------------------------------------------------------- the HUD: drawers, panel, inset
+// The left drawer shows Places or the journal, one at a time; neither changes where the visitor is.
+function openDrawer(which) {
+  const was = !places.hidden ? "places" : !journal.hidden ? "journal" : null;
+  places.hidden = which !== "places";
+  journal.hidden = which !== "journal";
+  placesToggle.setAttribute("aria-expanded", String(which === "places"));
+  journalOpen.setAttribute("aria-expanded", String(which === "journal"));
+  if (which === "places") (places.querySelector('[aria-pressed="true"]') || places.querySelector("h2")).focus();
+  else if (which === "journal") $("demo-journal-title").focus();
+  else if (was === "places") placesToggle.focus();
+  else if (was === "journal") journalOpen.focus();
+}
+function setCollapsed(on) {
+  panelBox.classList.toggle("is-collapsed", on);
+  panel.hidden = on;
+  collapse.setAttribute("aria-expanded", String(!on));
+  collapse.textContent = on ? "Show" : "Hide";
+}
+// The panel covers the right of the world (wide screens) or its bottom (phones): the view frames the
+// scene in the rest of the window.
+function syncInset() {
+  const w = world.getBoundingClientRect(), p = panelBox.getBoundingClientRect();
+  if (!p.width || !w.width) return view.setInset({ right: 0, bottom: 0 });
+  const side = p.left > w.left + w.width / 2 && p.height < w.height * 0.98 ? "right" : p.top > w.top + w.height / 3 ? "bottom" : "right";
+  view.setInset(side === "right" ? { right: w.right - p.left, bottom: 0 } : { right: 0, bottom: w.bottom - p.top });
+}
+new ResizeObserver(syncInset).observe(panelBox);
+new ResizeObserver(syncInset).observe(world);
+
 session.subscribe((event, st) => {
-  if (event === "reset") { shown = null; view.select(null); }
+  if (event === "reset") { shown = null; view.select(null); openDrawer(null); setCollapsed(false); }
   if (st.view !== shown) {
     shown = st.view;
     view.show(st.view);
+    setCollapsed(false);
     renderPanel();
     panel.querySelector("h2")?.focus({ preventScroll: true });
-  } else if (event === "select") renderPanel();
+  } else if (event === "select") { setCollapsed(false); renderPanel(); }
   if (event === "select" || event === "reset") view.select(st.space);
   if (event === "try") { updateActivity(); if (!st.result) updateResult(); }
   if (event === "check" || event === "journal") updateResult();
@@ -209,6 +258,13 @@ function choosePlace(id) {
   if (session.state.view === "lab" || session.state.view === "activity") session.backToCampus();
   session.select(id);
 }
+// Campus, in the bar: back outside; already outside, the whole campus
+function toCampus() {
+  const v = session.state.view;
+  if (v === "welcome") session.enter();
+  else if (v === "lab" || v === "activity") session.backToCampus();
+  else { session.clearSelection(); view.resetView(); }
+}
 
 panel.addEventListener("click", (e) => {
   const b = e.target.closest("button");
@@ -218,33 +274,59 @@ panel.addEventListener("click", (e) => {
   else if (act === "enter") session.enter();
   else if (act === "go-lab") session.select("lab");
   else if (act === "enter-space") session.enterSpace();
-  else if (act === "overview") session.clearSelection();
+  else if (act === "overview") { session.clearSelection(); view.resetView(); }
   else if (act === "open-activity") session.openActivity(b.dataset.id);
   else if (act === "check") { if (!session.state.operator) updateResult("Choose an operator first: AND, OR or XOR."); else session.check(); }
-  else if (act === "open-journal") journalDlg.showModal();
+  else if (act === "open-journal") openDrawer("journal");
   else if (act === "back-lab") session.backToLab();
   else if (act === "back-campus") session.backToCampus();
 });
 panel.addEventListener("change", (e) => { if (e.target.name === "op") session.setOperator(e.target.value); });
-places.addEventListener("click", (e) => { const b = e.target.closest("[data-space]"); if (b) choosePlace(b.dataset.space); });
-cameraBar.addEventListener("click", (e) => {
+places.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  ({ left: () => view.rotate(-30), right: () => view.rotate(30), in: () => view.zoom(0.8), out: () => view.zoom(1.25), overview: () => session.clearSelection() })[b.dataset.cam]?.();
+  if (b.dataset.action === "close") { openDrawer(null); return; }
+  choosePlace(b.dataset.space);
+  if (window.matchMedia("(max-width: 760px)").matches) openDrawer(null); // on a phone, the drawer gives way to the panel
 });
-$("demo-journal-open").addEventListener("click", () => journalDlg.showModal());
+placesToggle.addEventListener("click", () => openDrawer(places.hidden ? "places" : null));
+journalOpen.addEventListener("click", () => openDrawer(journal.hidden ? "journal" : null));
+journal.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  openDrawer(null);
+  if (b.dataset.action === "back-campus") toCampus();
+});
+collapse.addEventListener("click", () => setCollapsed(!panelBox.classList.contains("is-collapsed")));
+const STEP = 0.12;
+const camera = {
+  up: () => view.pan(0, STEP), down: () => view.pan(0, -STEP), left: () => view.pan(-STEP, 0), right: () => view.pan(STEP, 0),
+  "turn-left": () => view.rotate(-30), "turn-right": () => view.rotate(30), in: () => view.zoom(0.8), out: () => view.zoom(1.25),
+  overview: () => { session.clearSelection(); view.resetView(); },
+};
+cameraBar.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) camera[b.dataset.cam]?.(); });
+$("demo-nav-campus").addEventListener("click", () => { openDrawer(null); toCampus(); });
 $("demo-help-open").addEventListener("click", () => helpDlg.showModal());
 $("demo-reset").addEventListener("click", () => session.reset());
-journalDlg.addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  journalDlg.close();
-  if (b.dataset.action === "back-campus") session.backToCampus();
-});
 helpDlg.addEventListener("click", (e) => { if (e.target.closest("button")) helpDlg.close(); });
+
+// Keys: Escape closes the drawer; the camera keys work on the map, or when nothing else has the focus,
+// and never inside a form control, a panel or a window (their own keys come first).
+const KEYS = { ArrowUp: "up", w: "up", ArrowDown: "down", s: "down", ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right", q: "turn-left", e: "turn-right", "+": "in", "=": "in", "-": "out", _: "out", Home: "overview", 0: "overview" };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && (!places.hidden || !journal.hidden) && !helpDlg.open) { openDrawer(null); e.preventDefault(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || helpDlg.open) return;
+  const target = e.target;
+  if (target !== stage && target !== document.body && target !== document.documentElement) return;
+  const k = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (!k || cameraBar.hidden) return;
+  e.preventDefault();
+  camera[k]();
+});
 
 renderJournal();
 renderPanel();
 shown = "welcome";
 view.show("welcome");
 syncPlaces();
+syncInset();

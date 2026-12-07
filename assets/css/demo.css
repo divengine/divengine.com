@@ -1,59 +1,123 @@
-/* Demo v0.1 (/demo/, assets/js/demo/): an application page, with its own bar instead of the site's menu.
-   Divengine's colours; the panel and every control are HTML, the canvas only shows where you are. */
-body.app { background: #e9eef4; }
-.demo { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
-.demo-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; padding: 0.6rem 1.2rem; background: var(--navy); color: var(--white); }
-.demo-home { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--white); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
-.demo-home:hover { color: var(--accent); }
-.demo-home img { width: 30px; height: 28px; }
-.demo-label { margin: 0; padding: 0.25rem 0.7rem; border: 1px dashed var(--accent); border-radius: 999px; color: #dbe3f0; font-size: 0.8rem; font-weight: 600; }
-.demo-learner { display: flex; align-items: center; gap: 0.7rem; margin-left: auto; font-size: 0.85rem; line-height: 1.25; }
-.demo-avatar { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--accent); color: var(--navy-900); font: 600 1rem/1 var(--serif); }
-.demo-who, .demo-goal { display: flex; flex-direction: column; }
-.demo-who small, .demo-goal small { color: #b9c6dc; font-size: 0.72rem; }
-.demo-goal { max-width: 17rem; padding-left: 0.7rem; border-left: 1px solid rgba(255, 255, 255, 0.2); }
-.demo-goal small { text-transform: uppercase; letter-spacing: 0.1em; }
-.demo-tools { display: flex; gap: 0.4rem; }
-.demo-tools button { min-height: 36px; padding: 0.3rem 0.85rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.4); background: transparent; color: var(--white); font: 600 0.85rem/1 var(--sans); cursor: pointer; }
-.demo-tools button:hover { background: rgba(255, 255, 255, 0.12); }
-.demo-count { display: inline-block; min-width: 1.3em; margin-left: 0.2rem; padding: 0.1rem 0.35rem; border-radius: 999px; background: var(--accent); color: var(--navy-900); font-size: 0.75rem; }
+/* The campus demo (/demo/, assets/js/demo/): a full-window application. The world fills the window under
+   a compact bar; the HUD (places, camera, minimap, contextual panel, journal) floats over it in HTML.
+   Divengine's colours (navy and steel); every control is HTML, the canvas only shows where you are. */
+html:has(body.app), body.app { height: 100%; overflow: hidden; }
+.demo [hidden] { display: none !important; }
+body.app { background: #e4ebf3; }
+body.app main { height: 100%; }
+.demo { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
+.demo button { font-family: var(--sans); }
+.demo-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.demo-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 1rem; padding: 1rem 1.2rem 0; min-height: 0; }
-.demo-view { position: relative; display: flex; flex-direction: column; gap: 0.6rem; min-height: 0; }
-.demo-stage { position: relative; flex: 1; min-height: 420px; border-radius: 18px; overflow: hidden; background: #e4ebf3; border: 1px solid var(--line); }
-.demo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+/* The bar: identity and the way out, the concept label, the learner and the demo's navigation */
+.demo-bar { position: relative; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; padding: 0.4rem 0.9rem; background: var(--navy); color: var(--white); box-shadow: 0 2px 10px rgba(11, 19, 43, 0.35); }
+.demo-home { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--white); font-weight: 600; font-size: 0.85rem; text-decoration: none; }
+.demo-home:hover { color: var(--accent); }
+.demo-home img { width: 26px; height: 24px; }
+.demo-label { margin: 0; padding: 0.2rem 0.65rem; border: 1px dashed var(--accent); border-radius: 999px; color: #dbe3f0; font-size: 0.76rem; font-weight: 600; }
+.demo-learner { display: flex; align-items: center; gap: 0.6rem; margin-left: auto; font-size: 0.82rem; line-height: 1.2; }
+.demo-avatar { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--accent); color: var(--navy-900); font: 600 0.95rem/1 var(--serif); }
+.demo-who, .demo-goal { display: flex; flex-direction: column; }
+.demo-who small, .demo-goal small { color: #b9c6dc; font-size: 0.7rem; }
+.demo-goal { max-width: 16rem; padding-left: 0.6rem; border-left: 1px solid rgba(255, 255, 255, 0.2); }
+.demo-goal small { text-transform: uppercase; letter-spacing: 0.1em; }
+.demo-nav { display: flex; gap: 0.3rem; }
+.demo-nav button { min-height: 34px; padding: 0.25rem 0.8rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.06); color: var(--white); font: 600 0.82rem/1 var(--sans); cursor: pointer; }
+.demo-nav button:hover, .demo-nav button[aria-expanded="true"] { background: rgba(255, 255, 255, 0.18); }
+.demo-count { display: inline-block; min-width: 1.3em; margin-left: 0.2rem; padding: 0.1rem 0.35rem; border-radius: 999px; background: var(--accent); color: var(--navy-900); font-size: 0.72rem; text-align: center; }
+
+/* The world, and the HUD over it */
+.demo-world { position: relative; min-height: 0; overflow: hidden; }
+.demo-stage { position: absolute; inset: 0; background: #e4ebf3; }
+.demo-stage:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.demo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; user-select: none; }
+.demo-canvas:active { cursor: grabbing; }
 .demo-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--muted); }
-.demo-camera { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.demo-camera button, .demo-actions button, .demo-card button { min-height: 40px; padding: 0.45rem 1rem; border-radius: 999px; border: 1.5px solid var(--navy); background: var(--white); color: var(--navy); font: 600 0.9rem/1.1 var(--sans); cursor: pointer; }
-.demo-camera button:hover, .demo-actions button:hover, .demo-card button:hover { background: var(--mist-soft); }
+.demo-tag { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; padding: 0.25rem 0.6rem; border-radius: 6px; background: var(--navy); color: var(--white); font: 600 0.8rem/1.2 var(--sans); white-space: nowrap; box-shadow: 0 4px 12px rgba(11, 19, 43, 0.3); }
+.demo-tag--hover { background: rgba(255, 255, 255, 0.92); color: var(--navy); border: 1px solid var(--line); font-weight: 500; }
+
+.demo-hud { position: absolute; z-index: 10; pointer-events: none; }
+.demo-hud > * { pointer-events: auto; }
+.demo-hud-left { top: 0.8rem; left: 0.8rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; max-height: calc(100% - 15rem); width: min(19rem, calc(100% - 1.6rem)); }
+.demo-hud-bottom { left: 0.8rem; bottom: 0.8rem; display: flex; align-items: flex-end; gap: 0.6rem; }
+.demo-hud-button { min-height: 38px; padding: 0.3rem 0.85rem; border-radius: 10px; border: 1px solid rgba(20, 40, 70, 0.25); background: rgba(255, 255, 255, 0.94); color: var(--navy); font: 700 0.85rem/1 var(--sans); cursor: pointer; box-shadow: 0 6px 18px -8px rgba(11, 19, 43, 0.45); }
+.demo-hud-button[aria-expanded="true"] { background: var(--navy); color: var(--white); }
+
+.demo-drawer, .demo-panel, .demo-camera, .demo-minimap { background: rgba(255, 255, 255, 0.96); border: 1px solid rgba(20, 40, 70, 0.16); border-radius: 14px; box-shadow: 0 16px 40px -18px rgba(11, 19, 43, 0.55); }
+.demo-drawer { width: 100%; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0.8rem 0.9rem; font-size: 0.92rem; }
+.demo-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
+.demo-drawer h2 { margin: 0; font-size: 1.15rem; }
+.demo-drawer h2:focus { outline: none; }
+.demo-places-title { font: 700 0.75rem/1.2 var(--sans) !important; letter-spacing: 0.12em; text-transform: uppercase; color: var(--steel-dark); }
+.demo-close { min-height: 30px; padding: 0.2rem 0.6rem; border-radius: 8px; border: 1px solid var(--line); background: var(--white); color: var(--navy); font: 600 0.8rem/1 var(--sans); cursor: pointer; }
+.demo-places ul { display: grid; gap: 0.35rem; list-style: none; margin: 0; padding: 0; }
+.demo-places li button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.45rem 0.7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--white); color: var(--ink); font: 600 0.88rem/1.2 var(--sans); text-align: left; cursor: pointer; }
+.demo-places li button small { font-weight: 500; font-size: 0.74rem; color: var(--muted); }
+.demo-places li button:hover { border-color: var(--steel); }
+.demo-places li button[aria-pressed="true"] { border-color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy); }
+.demo-places li button[data-space="lab"] small { color: var(--steel-dark); font-weight: 700; }
+
+/* Camera controls and minimap (3D only) */
+.demo-camera { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem; }
+.demo-pad { display: grid; grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(3, 34px); gap: 2px; }
+.demo-pad [data-cam="up"] { grid-area: 1 / 2; }
+.demo-pad [data-cam="left"] { grid-area: 2 / 1; }
+.demo-pad [data-cam="overview"] { grid-area: 2 / 2; }
+.demo-pad [data-cam="right"] { grid-area: 2 / 3; }
+.demo-pad [data-cam="down"] { grid-area: 3 / 2; }
+.demo-cam-row { display: grid; grid-template-columns: repeat(2, 34px); gap: 2px; }
+.demo-camera button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--white); color: var(--navy); cursor: pointer; }
+.demo-camera button:hover { background: var(--mist-soft); border-color: var(--steel); }
+.demo-camera svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; }
+.demo-camera [data-cam="overview"] { background: var(--navy); color: var(--white); }
+.demo-minimap { width: 150px; height: 150px; padding: 6px; }
+.demo-minimap-svg { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.mm-ground { fill: #dfe8d8; }
+.mm-space { fill: #8d98ab; stroke: var(--white); stroke-width: 0.08; cursor: pointer; }
+.mm-garden { fill: #a9c29a; }
+.mm-forum { fill: #b9c2d0; }
+.mm-open { fill: var(--steel); }
+.mm-space:hover { fill: var(--steel-dark); }
+.mm-space.is-selected { fill: var(--navy); stroke: var(--accent); stroke-width: 0.18; }
+.mm-cone { fill: rgba(20, 40, 70, 0.22); stroke: var(--navy); stroke-width: 0.06; }
+.mm-dot { fill: var(--navy); stroke: var(--white); stroke-width: 0.1; }
+
+/* The contextual panel: compact over the campus, wider inside the lab */
+.demo-panel { position: absolute; z-index: 12; top: 0.8rem; right: 0.8rem; width: 23rem; max-height: calc(100% - 1.6rem); display: flex; flex-direction: column; font-size: 0.95rem; line-height: 1.55; }
+.demo[data-view="lab"] .demo-panel, .demo[data-view="activity"] .demo-panel { width: 28rem; }
+.demo-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.45rem 0.6rem 0.45rem 1rem; border-bottom: 1px solid var(--line); }
+.demo-panel-title { margin: 0; font: 700 0.75rem/1.2 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--steel-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-collapse { flex: none; min-height: 30px; padding: 0.2rem 0.6rem; border-radius: 8px; border: 1px solid var(--line); background: var(--white); color: var(--navy); font: 600 0.8rem/1 var(--sans); cursor: pointer; }
+.demo-panel.is-collapsed .demo-panel-head { border-bottom: 0; }
+.demo-panel-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0.9rem 1.1rem 1rem; }
+.demo-panel h2 { font-size: 1.45rem; margin-bottom: 0.4rem; }
+.demo-panel h2:focus { outline: none; }
+.demo-panel h3 { font-size: 1.15rem; margin: 0.1rem 0 0.3rem; }
+.demo-kicker { margin: 0 0 0.3rem; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--steel-dark); }
+.demo-muted { color: var(--muted); font-size: 0.9rem; }
+.demo-more { font-size: 0.88rem; color: var(--muted); margin-bottom: 0; }
+.demo-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
+.demo-actions button, .demo-card button { min-height: 40px; padding: 0.45rem 1rem; border-radius: 10px; border: 1.5px solid var(--navy); background: var(--white); color: var(--navy); font: 600 0.9rem/1.1 var(--sans); cursor: pointer; }
+.demo-actions button:hover, .demo-card button:hover { background: var(--mist-soft); }
 .demo button.demo-primary { background: var(--navy); color: var(--white); }
 .demo button.demo-primary:hover { background: var(--steel-dark); }
-
-.demo-panel { align-self: start; max-height: calc(100vh - 7rem); overflow: auto; padding: 1.3rem 1.4rem; border-radius: 18px; background: var(--white); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 0.97rem; line-height: 1.6; }
-.demo-panel h2 { font-size: 1.6rem; margin-bottom: 0.5rem; }
-.demo-panel h2:focus { outline: none; }
-.demo-panel h3 { font-size: 1.2rem; margin: 0.1rem 0 0.3rem; }
-.demo-kicker { margin: 0 0 0.3rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--steel-dark); }
-.demo-muted { color: var(--muted); font-size: 0.92rem; }
-.demo-more { font-size: 0.9rem; color: var(--muted); }
-.demo-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.9rem 0; }
 .demo-steps { padding-left: 1.2rem; }
-.demo-card { margin: 1rem 0; padding: 1rem 1.1rem; border-radius: 14px; background: var(--cloud-soft); border: 1px solid var(--line); }
+.demo-card { margin: 0.9rem 0; padding: 0.9rem 1rem; border-radius: 12px; background: var(--cloud-soft); border: 1px solid var(--line); }
 .demo-card p { margin: 0 0 0.6rem; }
 .demo-skill { margin: -0.2rem 0 0.6rem; font-size: 0.85rem; font-weight: 600; color: var(--steel-dark); }
 .demo-program { margin: 0.8rem 0; }
 .demo-program code { display: inline-block; padding: 0.5rem 0.8rem; font-size: 1rem; background: var(--navy); color: var(--white); border: 0; border-radius: 10px; }
 .demo-op { color: var(--accent); font-weight: 700; }
-.demo fieldset { margin: 0.8rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; }
+.demo fieldset { margin: 0.7rem 0; padding: 0.6rem 0.85rem; border: 1px solid var(--line); border-radius: 12px; }
 .demo legend { padding: 0 0.3rem; font-weight: 700; font-size: 0.9rem; color: var(--ink); }
-.demo-ops label { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.3rem 0; cursor: pointer; }
+.demo-ops label { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.25rem 0; cursor: pointer; }
 .demo-ops small { color: var(--muted); }
-.demo-toggle { display: block; width: 100%; margin: 0.3rem 0; padding: 0.55rem 0.8rem; text-align: left; border-radius: 10px; border: 1.5px solid var(--line); background: var(--white); font: 500 0.92rem/1.2 var(--sans); cursor: pointer; }
+.demo-toggle { display: block; width: 100%; margin: 0.3rem 0; padding: 0.5rem 0.8rem; text-align: left; border-radius: 10px; border: 1.5px solid var(--line); background: var(--white); font: 500 0.92rem/1.2 var(--sans); cursor: pointer; }
 .demo-toggle[aria-pressed="true"] { border-color: var(--navy); background: var(--mist-soft); }
 .demo-lamp { display: flex; align-items: center; gap: 0.6rem; margin: 0.6rem 0 0; font-weight: 600; }
 .demo-bulb { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #d4d9e1; border: 2px solid var(--slate); }
 .demo-lamp.is-on .demo-bulb { background: #ffe9a8; border-color: #c9a23c; box-shadow: 0 0 14px 4px rgba(255, 214, 102, 0.7); }
-.demo-cases { width: 100%; margin: 0.8rem 0 0.4rem; border-collapse: collapse; font-size: 0.86rem; }
+.demo-cases { width: 100%; margin: 0.8rem 0 0.4rem; border-collapse: collapse; font-size: 0.85rem; }
 .demo-cases caption { text-align: left; font-weight: 700; padding-bottom: 0.3rem; }
 .demo-cases th, .demo-cases td { padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--line); text-align: left; }
 .demo-cases tr.pass td:last-child { color: #2f6b3a; font-weight: 700; }
@@ -61,29 +125,23 @@ body.app { background: #e9eef4; }
 .demo-feedback { padding: 0.7rem 0.9rem; border-left: 3px solid var(--steel); background: var(--cloud-soft); border-radius: 0 10px 10px 0; }
 .demo-feedback.is-ok { border-left-color: #2f6b3a; }
 
-.demo-places { padding: 0.8rem 1.2rem 1.2rem; }
-.demo-places-title { font: 700 0.75rem/1.2 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--steel-dark); margin: 0 0 0.5rem; }
-.demo-places ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; list-style: none; margin: 0; padding: 0; }
-.demo-places button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.6rem 0.8rem; border-radius: 12px; border: 1px solid var(--line); background: var(--white); color: var(--ink); font: 600 0.9rem/1.2 var(--sans); text-align: left; cursor: pointer; }
-.demo-places button small { font-weight: 500; font-size: 0.76rem; color: var(--muted); }
-.demo-places button:hover { border-color: var(--steel); }
-.demo-places button[aria-pressed="true"] { border-color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy); }
-.demo-places button[data-space="lab"] small { color: var(--steel-dark); font-weight: 700; }
-
-.demo-dialog { max-width: 34rem; width: calc(100% - 2rem); padding: 1.4rem 1.5rem; border: 0; border-radius: 18px; box-shadow: 0 30px 80px -20px rgba(12, 15, 22, 0.5); color: var(--text); }
-.demo-dialog::backdrop { background: rgba(12, 15, 22, 0.45); }
-.demo-dialog h2 { font-size: 1.5rem; }
+/* The journal, in the left drawer */
 .demo-entries { padding-left: 1.2rem; }
 .demo-entries li { margin-bottom: 0.4rem; }
-.demo-skillnote { padding: 0.6rem 0.8rem; background: var(--cloud-soft); border-radius: 10px; font-size: 0.92rem; }
+.demo-skillnote { padding: 0.6rem 0.8rem; background: var(--cloud-soft); border-radius: 10px; font-size: 0.9rem; }
+
+.demo-dialog { max-width: 36rem; width: calc(100% - 2rem); max-height: calc(100dvh - 2rem); overflow: auto; padding: 1.3rem 1.5rem; border: 0; border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(12, 15, 22, 0.5); color: var(--text); }
+.demo-dialog::backdrop { background: rgba(12, 15, 22, 0.45); }
+.demo-dialog h2 { font-size: 1.45rem; }
+.demo-dialog li { margin-bottom: 0.4rem; }
 
 /* The 2D view (no WebGL): the campus picture, and a small lab drawn in CSS */
-.demo-2d { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.demo-2d { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 3.6rem 0.8rem 0.8rem; }
 .demo-2d-map { flex: 1; width: 100%; height: 100%; object-fit: contain; min-height: 0; }
-.demo-2d-note { margin: 0; padding: 0.4rem 0.8rem; font-size: 0.8rem; color: var(--muted); background: rgba(255, 255, 255, 0.85); }
-.demo-2d-lab { flex: 1; display: grid; place-items: center; transition: background 0.3s; }
+.demo-2d-note { margin: 0; padding: 0.4rem 0.8rem; font-size: 0.8rem; color: var(--muted); background: rgba(255, 255, 255, 0.85); border-radius: 8px; }
+.demo-2d-lab { flex: 1; display: grid; place-items: center; border-radius: 12px; transition: background 0.3s; }
 .demo-2d-lab.is-dark { background: #2a3447; }
-.lab2d-room { position: relative; width: min(90%, 520px); aspect-ratio: 16 / 10; border-radius: 14px; background: #f6f7f9; border: 2px solid var(--grey, #c8d0db); overflow: hidden; }
+.lab2d-room { position: relative; width: min(90%, 520px); aspect-ratio: 16 / 10; border-radius: 14px; background: #f6f7f9; border: 2px solid #c8d0db; overflow: hidden; }
 .is-dark .lab2d-room { background: #4a5468; }
 .lab2d-window { position: absolute; left: 8%; top: 10%; width: 22%; height: 28%; background: #bcd2ea; border: 3px solid #fff; }
 .is-dark .lab2d-window { background: #1b2436; }
@@ -102,18 +160,35 @@ body.app { background: #e9eef4; }
 .lab2d-person--b { background: var(--accent); }
 .is-empty .lab2d-people { visibility: hidden; }
 
-@media (max-width: 1000px) {
-  .demo-main { grid-template-columns: minmax(0, 1fr); }
-  .demo-stage { min-height: 320px; aspect-ratio: 4 / 3; flex: none; }
-  .demo-panel { max-height: none; }
-  .demo-places ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .demo-learner { margin-left: 0; }
-}
-@media (max-width: 560px) {
+/* Medium screens: a narrower panel, the goal in the bar goes */
+@media (max-width: 1100px) {
   .demo-goal { display: none; }
-  .demo-bar { padding: 0.6rem 0.8rem; }
-  .demo-main { padding: 0.8rem 0.8rem 0; }
-  .demo-places { padding: 0.8rem; }
+  .demo-panel { width: 20rem; }
+  .demo[data-view="lab"] .demo-panel, .demo[data-view="activity"] .demo-panel { width: 24rem; }
+}
+/* Phones: a two-line bar, the panel as a bottom sheet that can be hidden, the camera in a column on the
+   right, no minimap; the drawer of places gives way to the panel when a place is chosen */
+@media (max-width: 760px) {
+  .demo-bar { gap: 0.3rem 0.6rem; padding: 0.35rem 0.6rem; }
+  .demo-home-text { display: none; }
+  .demo-label { order: 5; flex-basis: 100%; text-align: center; font-size: 0.7rem; }
+  .demo-who small { display: none; }
+  .demo-avatar { width: 1.7rem; height: 1.7rem; }
+  .demo-nav button { min-height: 32px; padding: 0.2rem 0.55rem; font-size: 0.78rem; }
+  .demo-panel, .demo[data-view="lab"] .demo-panel, .demo[data-view="activity"] .demo-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 52%; border-radius: 14px 14px 0 0; border-bottom: 0; }
+  .demo[data-view="activity"] .demo-panel { max-height: 64%; }
+  .demo-hud-left { top: 0.5rem; left: 0.5rem; width: calc(100% - 4.4rem); max-height: 44%; }
+  .demo-hud-bottom { left: auto; right: 0.5rem; bottom: auto; top: 0.5rem; }
+  .demo-minimap { display: none; }
+  .demo-camera { flex-direction: column; padding: 0.3rem; gap: 0.3rem; }
+  .demo-pad { grid-template-columns: 34px; grid-template-rows: none; }
+  .demo-pad [data-cam] { grid-area: auto; }
+  .demo-pad [data-cam="up"], .demo-pad [data-cam="down"], .demo-pad [data-cam="left"], .demo-pad [data-cam="right"] { display: none; }
+  .demo-cam-row { grid-template-columns: 34px; }
+  .demo-2d { padding-top: 3.2rem; }
+}
+@media (max-width: 420px) {
+  .demo-who { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .demo-2d-lab { transition: none; }
