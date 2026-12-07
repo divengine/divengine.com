@@ -129,12 +129,26 @@ function webgl() {
   }
 }
 
-if (root && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && webgl()) {
+// Every decision is written to the browser's console (prefix "[campus 3D]"), so that a visitor who sees
+// the SVG campus can tell why: reduced motion, no WebGL, or an error, with its stack.
+const say = (...a) => console.info("[campus 3D]", ...a);
+const reducedMotion = inPage && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!root) {
+  // not the home page
+} else if (reducedMotion) {
+  say("not started: the system asks for reduced motion (Windows: Settings > Accessibility > Visual effects > Animation effects; macOS: Reduce motion). The SVG campus is shown.");
+} else if (!webgl()) {
+  say("not started: WebGL is not available in this browser (in Chrome, see chrome://gpu and Settings > System > Use graphics acceleration). The SVG campus is shown.");
+} else {
+  say("waiting until the campus is on screen");
   // Wait until the campus is on screen and the browser is idle, then load Three.js
   const io = new IntersectionObserver((entries) => {
     if (!entries[0].isIntersecting) return;
     io.disconnect();
-    const go = () => start().catch(() => fallBack());
+    const go = () => {
+      say("loading Three.js");
+      start().catch((e) => { console.error("[campus 3D] stopped by an error; the SVG campus is shown again.", e); fallBack(); });
+    };
     if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 1500 });
     else setTimeout(go, 200);
   }, { threshold: 0.1 });
@@ -161,9 +175,11 @@ async function start() {
 
   // ---------------------------------------------------------------- renderer, scene, light
   let renderer;
+  say("Three.js loaded, building the scene");
   try {
     renderer = new THREE.WebGLRenderer({ antialias: !modest, alpha: false, powerPreference: "low-power" });
   } catch (e) {
+    console.error("[campus 3D] could not create the WebGL renderer; the SVG campus stays.", e);
     return;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, modest ? 1 : 1.5));
@@ -860,11 +876,12 @@ async function start() {
     ui.remove();
     root.classList.remove("is-3d");
   };
-  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); fallBack(); });
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); console.warn("[campus 3D] the WebGL context was lost; the SVG campus is shown again."); fallBack(); });
   new ResizeObserver(resize).observe(stage);
   new IntersectionObserver((entries) => { onScreen = entries[0].isIntersecting; wake(); }, { threshold: 0.1 }).observe(root);
   document.addEventListener("visibilitychange", () => { tabShown = !document.hidden; wake(); });
   renderer.shadowMap.needsUpdate = true;
   resize();
   wake();
+  say(`running (seed ${seed}, ${modest ? "light" : "full"} quality)`);
 }
