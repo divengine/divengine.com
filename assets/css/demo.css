@@ -70,6 +70,8 @@ body.app main { height: 100%; }
 .demo-camera button:hover { background: var(--mist-soft); border-color: var(--steel); }
 .demo-camera svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; }
 .demo-camera [data-cam="overview"] { background: var(--navy); color: var(--white); }
+.demo-cam-row [data-cam="life"] { grid-column: 1 / -1; width: auto; }
+.demo-camera [data-cam="life"][aria-pressed="true"] { background: var(--mist-soft); border-color: var(--steel); }
 .demo-minimap { width: 150px; height: 150px; padding: 6px; }
 .demo-minimap-svg { display: block; width: 100%; height: 100%; cursor: crosshair; }
 .mm-ground { fill: #dfe8d8; }

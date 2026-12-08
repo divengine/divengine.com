@@ -1,16 +1,22 @@
 // The 3D campus, built once: the eight spaces with their architecture, the environment, the light, the
-// Science Lab with its inside and its circuit, and people. Used by the home page's hero
+// Science Lab with its inside and its circuit, and people and the academic life of the campus
+// (campus-people.js). Used by the home page's hero
 // (assets/js/campus3d.js, a guided tour) and by the demo (assets/js/demo/view3d.js, a campus the visitor
 // explores). Three.js is passed in, so that this module costs nothing until the 3D campus is needed.
 //
-// buildCampus(THREE, data, { modest }) returns:
+// buildCampus(THREE, data, { modest, seed }) returns:
 //   scene, sun          the scene and its sun (shadow map drawn by the caller's renderer)
 //   pickables           invisible boxes over the spaces, each with userData.space = the space's id
 //   centers[id]         the middle of each space, [x, y, z], for cameras and markers
-//   moveWalkers(clock)  places the people who walk along the paths, at a time in seconds
-//   lab                 the Science Lab: A, B (two students), labDoor, spotA, spotB, put(who, [x, z], face),
+//   life.update(clock)  the campus's people and what they do, at a time in seconds (moveWalkers: the same)
+//   flush()             writes every figure's pose into the instanced meshes: call it before drawing
+//   lab                 the Science Lab: A, B (two students: figures with x, y, z, ry, visible and a pose,
+//                       see campus-people.js), labDoor, spotA, spotB, put(who, [x, z], face, y),
 //                       setOpen(0..1) (front walls fade, roof lifts; true when the shadows must be redrawn),
 //                       setCircuit({ wired, leverOn, light }) (0..1 each)
+//   obstacles           [x, z, r] of lamps, benches and trees (used by the checks)
+
+import { planLife, createCrowd, buildProps, POSES } from "./campus-people.js";
 
 // A rig is where the camera looks (t), how far it is (r), and from where: azimuth (az, degrees, 0 = from
 // +z, 90 = from +x) and elevation (el, degrees). Wide rigs move back on narrow screens.
@@ -50,7 +56,7 @@ export function mulberry32(seed) {
   };
 }
 
-export function buildCampus(THREE, data, { modest = false } = {}) {
+export function buildCampus(THREE, data, { modest = false, seed = 1 } = {}) {
   const C = { navy: 0x142846, black: 0x0c0f16, steel: 0x3d5a87, accent: 0x8fa6cc, slate: 0x5a6a84, grey: 0xc8d0db, mist: 0xe3e7ee, cloud: 0xeef1f6, white: 0xffffff };
   // The environment's natural colours, kept soft so that the buildings carry the identity
   const N8 = { sky: 0xe4ebf3, grass: 0xb3c29c, lawn: 0xa7b98f, paving: 0xe9e6df, path: 0xd8d3c8, stone: 0xcfd2d6, wood: 0xb58f66, leaf: 0x7f9e6c, leaf2: 0x96b07f, palm: 0x6d9364, trunk: 0x8a7460, water: 0x8fb6cc, wall: 0xf6f7f9 };
@@ -97,6 +103,7 @@ export function buildCampus(THREE, data, { modest = false } = {}) {
 
   // Kits: many copies of one shape and one material, drawn as a single instanced mesh
   const kits = [];
+  const obstacles = []; // [x, z, r]: lamps, benches and trees, which people must not walk into
   function kit(geo, m, cast = true) {
     const items = [];
     const k = {
@@ -202,6 +209,7 @@ export function buildCampus(THREE, data, { modest = false } = {}) {
   for (let i = 0; i < 4; i++) {
     const a = Math.PI / 4 + (i * Math.PI) / 2;
     bench(px + Math.sin(a) * 1.15, pz + Math.cos(a) * 1.15, a + Math.PI);
+    obstacles.push([px + Math.sin(a) * 1.15, pz + Math.cos(a) * 1.15, 0.26, "bench"]);
   }
 
   // Lamps and benches along the paths, every couple of metres, on alternate sides
@@ -219,9 +227,9 @@ export function buildCampus(THREE, data, { modest = false } = {}) {
     for (let d = 1.1; d < len - 0.6; d += 1.9) {
       const x = a[0] + Math.cos(ang) * d, z = a[1] + Math.sin(ang) * d;
       const lx0 = x + nx * 0.42 * side, lz0 = z + nz * 0.42 * side;
-      if (freeAt(lx0, lz0, 0.1)) { K.slate.add(lx0, 0.38, lz0, 0.04, 0.76, 0.04); K.lampHead.add(lx0, 0.78, lz0, 0.13, 0.05, 0.13); }
+      if (freeAt(lx0, lz0, 0.1)) { K.slate.add(lx0, 0.38, lz0, 0.04, 0.76, 0.04); K.lampHead.add(lx0, 0.78, lz0, 0.13, 0.05, 0.13); obstacles.push([lx0, lz0, 0.08]); }
       const bx = x - nx * 0.5 * side, bz = z - nz * 0.5 * side;
-      if (d > 2 && freeAt(bx, bz, 0.2) && (Math.round(d) % 2 === 0)) bench(bx, bz, -ang + (side > 0 ? 0 : Math.PI) + Math.PI);
+      if (d > 2 && freeAt(bx, bz, 0.2) && (Math.round(d) % 2 === 0)) { bench(bx, bz, -ang + (side > 0 ? 0 : Math.PI) + Math.PI); obstacles.push([bx, bz, 0.26]); }
       side = -side;
     }
   }
@@ -229,6 +237,7 @@ export function buildCampus(THREE, data, { modest = false } = {}) {
   // Trees: palms and round trees, placed with a fixed seed so that the campus is always the same
   const place = mulberry32(596);
   const tree = (x, z, k = 1) => {
+    obstacles.push([x, z, 0.12 * k]);
     if (place() < 0.42) { // a palm
       const h = (1.5 + place() * 0.7) * k, lean = (place() - 0.5) * 0.12;
       K.trunk.add(x, h / 2, z, 0.045 * k, h, 0.045 * k, 0, lean);
@@ -489,80 +498,36 @@ export function buildCampus(THREE, data, { modest = false } = {}) {
   const lastWire = wire([0.35, -0.05], [-0.42, -0.05]);
   lastWire.scale.x = 0.001;
 
-  // ---------------------------------------------------------------- people (the v0.2 figures, unchanged)
-  const blobCv = document.createElement("canvas");
-  blobCv.width = blobCv.height = 64;
-  const bg = blobCv.getContext("2d");
-  const grad = bg.createRadialGradient(32, 32, 2, 32, 32, 30);
-  grad.addColorStop(0, "rgba(12,15,22,0.38)");
-  grad.addColorStop(1, "rgba(12,15,22,0)");
-  bg.fillStyle = grad;
-  bg.fillRect(0, 0, 64, 64);
-  const blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(blobCv), transparent: true, depthWrite: false });
-  const blobGeo = new THREE.PlaneGeometry(0.42, 0.42);
-  function person(p) {
-    const g = new THREE.Group();
-    const skin = mat(new THREE.Color(p.skin).getHex()), shirt = mat(new THREE.Color(p.shirt).getHex()), hair = mat(new THREE.Color(p.hair).getHex());
-    const body = new THREE.Group();
-    const legs = [block(0.06, 0.24, 0.07, mat(C.black), -0.045, 0.12, 0), block(0.06, 0.24, 0.07, mat(C.black), 0.045, 0.12, 0)];
-    legs.forEach((l) => body.add(l));
-    body.add(mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.3, 10), shirt, 0, 0.39, 0));
-    const arm = new THREE.Group();
-    arm.position.set(0.12, 0.5, 0);
-    arm.add(block(0.05, 0.22, 0.05, shirt, 0, -0.1, 0));
-    const arm2 = new THREE.Group();
-    arm2.position.set(-0.12, 0.5, 0);
-    arm2.add(block(0.05, 0.22, 0.05, shirt, 0, -0.1, 0));
-    body.add(arm, arm2);
-    body.add(mesh(new THREE.SphereGeometry(0.085, 14, 10), skin, 0, 0.64, 0));
-    body.add(mesh(new THREE.SphereGeometry(0.09, 14, 8, 0, Math.PI * 2, 0, p.style === "hijab" ? Math.PI * 0.62 : Math.PI * 0.45), hair, 0, 0.655, -0.005));
-    if (p.style === "long" || p.style === "hijab") body.add(block(0.17, 0.16, 0.05, hair, 0, 0.57, -0.06));
-    body.scale.setScalar({ child: 0.72, teen: 0.9, adult: 1, senior: 1 }[p.age] || 1);
-    const blob = mesh(blobGeo, blobMat, 0, 0.012, 0);
-    blob.rotation.x = -Math.PI / 2;
-    g.add(body, blob);
-    g.userData = { legs, arm, arm2 };
-    return g;
-  }
+  // ---------------------------------------------------------------- people (campus-people.js)
+  // The lab's two students are the first two young people, as in v0.2; everyone else plays a scene of
+  // the campus's academic life, cast and timed by the seed.
+  const crowd = createCrowd(THREE, scene, { modest });
   const pick = (age, not = []) => data.people.find((p) => p.age === age && !not.includes(p.id));
   const pa = pick("teen"), pb = pick("teen", [pa.id]);
-  const A = person(pa), B = person(pb);
-  L.add(A, B);
+  const A = crowd.figure(pa), B = crowd.figure(pb);
   const labDoor = [lw / 2, ld + 0.9];
   const spotA = [lw / 2 - 0.12, ld / 2 + 0.48];
   const spotB = [lw / 2 + 0.62, ld / 2 + 0.3];
-  const put = (who, [x, z], face, y = 0.1) => { who.position.set(x, y, z); if (face !== undefined) who.rotation.y = face; };
+  // put works in the lab's own coordinates (the lab is a group at lx, lz)
+  const put = (who, [x, z], face, y = 0.1) => { who.x = lx + x; who.z = lz + z; who.y = who.ground = y; if (face !== undefined) who.ry = face; };
+  put(A, spotA, Math.PI); put(B, spotB, -Math.PI * 0.75);
+  A.visible = B.visible = false;
+  A.pose = POSES.stand(0); B.pose = POSES.stand(0, 1);
 
-  // People around the campus: some standing at the plaza and the forum, some walking along the paths
-  const others = data.people.filter((p) => p.id !== pa.id && p.id !== pb.id);
-  const standing = [[px + 1.05, pz + 0.35, -2], [px + 0.75, pz + 0.8, 2.6], [5.9, 10.6, Math.PI], [6.6, 10.7, Math.PI], [2.6, 9.2, 0.4], [5.5, 7.3, 0.2]];
-  standing.forEach(([x, z, ry], i) => { const p = person(others[i % others.length]); put(p, [x, z], ry, 0.03); scene.add(p); });
-  const routes = [["gate", "plaza", "hall"], ["plaza", "consulting"], ["hall", "library"]].map((r) => r.map(node));
-  const walkers = routes.map((route, i) => { const p = person(others[(i + 6) % others.length]); scene.add(p); return { p, route, speed: 0.32 + i * 0.05, phase: i * 7 }; });
-  const routeLen = (r) => r.slice(1).reduce((s, b, i) => s + Math.hypot(b[0] - r[i][0], b[1] - r[i][1]), 0);
-  walkers.forEach((w) => (w.len = routeLen(w.route)));
-  function moveWalkers(clock) {
-    for (const w of walkers) {
-      const total = w.len * 2;
-      let d = (clock * w.speed + w.phase) % total;
-      const back = d > w.len;
-      if (back) d = total - d;
-      let i = 0;
-      while (i < w.route.length - 2 && d > Math.hypot(w.route[i + 1][0] - w.route[i][0], w.route[i + 1][1] - w.route[i][1])) {
-        d -= Math.hypot(w.route[i + 1][0] - w.route[i][0], w.route[i + 1][1] - w.route[i][1]);
-        i++;
+  const plan = planLife(data, seed, { modest });
+  buildProps(THREE, scene, plan.props, K);
+  const cast = plan.actors.map((a) => ({ a, f: crowd.figure(a.person) }));
+  const life = {
+    actors: plan.actors,
+    update(clock) {
+      for (const { a, f } of cast) {
+        const st = a.at(clock);
+        f.x = st.x; f.z = st.z; f.y = f.ground = st.y; f.ry = st.ry; f.pose = st.pose;
       }
-      const a = w.route[i], b = w.route[i + 1];
-      const seg = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      const k = Math.min(1, d / seg), side = back ? -0.12 : 0.12;
-      const nx = -(b[1] - a[1]) / seg, nz = (b[0] - a[0]) / seg;
-      w.p.position.set(a[0] + (b[0] - a[0]) * k + nx * side, 0.03, a[1] + (b[1] - a[1]) * k + nz * side);
-      w.p.rotation.y = Math.atan2((b[0] - a[0]) * (back ? -1 : 1), (b[1] - a[1]) * (back ? -1 : 1));
-      const sw0 = Math.sin(clock * 9 + w.phase) * 0.45;
-      w.p.userData.legs[0].rotation.x = sw0;
-      w.p.userData.legs[1].rotation.x = -sw0;
-    }
-  }
+    },
+  };
+  life.update(0);
+  crowd.finish();
 
   kits.forEach((k) => k.build());
 
@@ -597,5 +562,5 @@ export function buildCampus(THREE, data, { modest = false } = {}) {
     glow.intensity = 2.4 * light;
   };
   setCircuit({});
-  return { scene, sun, pickables, centers, moveWalkers, lab: { A, B, labDoor, spotA, spotB, put, setOpen, setCircuit } };
+  return { scene, sun, pickables, centers, life, moveWalkers: life.update, flush: crowd.flush, crowd, obstacles, lab: { A, B, labDoor, spotA, spotB, put, setOpen, setCircuit } };
 }

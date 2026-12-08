@@ -1,7 +1,14 @@
-// The demo's 3D view: the v0.3 campus (assets/js/campus-scene.js) under a strategic camera the visitor
-// controls (camera.js). Nothing moves on its own: the scene is drawn only when something changes (a drag,
-// a key, a button, a selection, the lab opening), and camera moves are short eased transitions, instant
-// under reduced motion.
+// The demo's 3D view: the campus (assets/js/campus-scene.js) under a strategic camera the visitor controls
+// (camera.js). The camera never moves on its own: camera moves are short eased transitions, instant under
+// reduced motion.
+//
+// Since task 597 the campus's people go about their academic life (campus-people.js). The scene is drawn
+// only when something changes: a gesture, a key, a button, a selection, the lab opening, or the people
+// moving. The people move only while all of this holds: the campus is shown (not inside the lab), the tab
+// is visible, the visitor has not paused them, the system does not ask for reduced motion, and the visitor
+// did something in the last two minutes; then they stop where they are, and come back to life with the
+// next interaction. Their frames are drawn at most about 30 times a second. Under reduced motion they keep
+// one still frame.
 //
 // A view has the same interface in 3D and 2D (view2d.js), so that the app does not care which one runs:
 //   select(id | null)        highlights a space (footprint, pin and name) and frames it; null: overview
@@ -9,13 +16,15 @@
 //   setLab({ dark, presence, operatorChosen, light })   the lab's scene follows the activity
 //   rotate(deg), zoom(factor), pan(right, forward), panTo(x, z), resetView()   camera (hasCamera = true)
 //   setInset({ right, bottom })   pixels of the stage covered by the HUD: the scene is framed in the rest
+//   hasLife, setLifePaused(bool)  the people's life (hasLife is false under reduced motion)
 //   dispose()                frees the renderer, its context and the GPU memory
 // Picks on the scene call onPick(spaceId); every drawn camera calls onCamera(rig) (the minimap).
 import { clampRig, panRig, bindGestures } from "./camera.js";
 
-export async function createView3D(stage, raw, { reduced, names, onPick, onCamera = () => {} }) {
+export async function createView3D(stage, raw, { reduced, names, seed = 1, onPick, onCamera = () => {} }) {
   const THREE = await import("../../vendor/three/three-campus.min.js");
   const { buildCampus, rigPosition, mixRig } = await import("../campus-scene.js");
+  const { POSES } = await import("../campus-people.js");
   const small = window.matchMedia("(max-width: 760px)").matches;
   const modest = small || (navigator.hardwareConcurrency || 4) <= 2;
 
@@ -30,9 +39,8 @@ export async function createView3D(stage, raw, { reduced, names, onPick, onCamer
   canvas.setAttribute("aria-hidden", "true"); // the same choices are in the HTML list, panel and keys
   canvas.tabIndex = -1;
 
-  const world = buildCampus(THREE, raw.campus, { modest });
+  const world = buildCampus(THREE, raw.campus, { modest, seed });
   const { scene, pickables, centers, lab } = world;
-  world.moveWalkers(4); // people stand where they are: nothing walks in the demo
   const camera = new THREE.PerspectiveCamera(32, 1.5, 0.1, 200);
   const hemi = scene.children.find((o) => o.isHemisphereLight);
   const sun = world.sun;
@@ -67,7 +75,12 @@ export async function createView3D(stage, raw, { reduced, names, onPick, onCamer
   const aim = (gg) => { camera.position.set(...rigPosition(gg, fit())); look.set(...gg.t); camera.lookAt(look); cur = gg; };
 
   // Drawing on demand, and short tweens on requestAnimationFrame (browsers pause it in hidden tabs)
-  let frame = 0, tween = null, openNow = 0;
+  let frame = 0, tween = null, openNow = 0, dirty = false;
+  // The people's life: its own clock, which advances only while they may move (see the top of this file)
+  const IDLE_MS = 120000, LIFE_MS = 33;
+  const life = { clock: 6, paused: false, last: 0, drawn: 0, active: performance.now() };
+  const lifeRuns = () => !reduced && !life.paused && outside() && !document.hidden && performance.now() - life.active < IDLE_MS;
+  world.life.update(life.clock);
   const v3 = new THREE.Vector3();
   function place(el, id, lift) {
     if (!id || !outside()) { el.hidden = true; return; }
@@ -77,13 +90,16 @@ export async function createView3D(stage, raw, { reduced, names, onPick, onCamer
     el.hidden = false;
     el.style.transform = `translate(${(((v3.x + 1) / 2) * W).toFixed(1)}px, ${(((1 - v3.y) / 2) * H).toFixed(1)}px) translate(-50%, -100%)`;
   }
-  const draw = () => {
+  // notify: tell the minimap where the camera is (not when only the people moved)
+  const draw = (notify = true) => {
+    world.flush();
     renderer.render(scene, camera);
     place(selTag, selected, 1.3);
     place(hoverTag, hovered !== selected ? hovered : null, 0.35);
-    onCamera(cur);
+    if (notify) onCamera(cur);
   };
-  const request = () => { if (!frame) frame = requestAnimationFrame(step); };
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(step); };
+  const request = () => { dirty = true; schedule(); };
   function step(ts) {
     frame = 0;
     if (tween) {
@@ -91,10 +107,27 @@ export async function createView3D(stage, raw, { reduced, names, onPick, onCamer
       const k = Math.min(1, (ts - tween.start) / tween.ms);
       tween.fn(k);
       if (k >= 1) tween = null;
-      else request();
+      dirty = true;
     }
-    draw();
+    const moved = dirty; // anything but the people
+    if (lifeRuns()) {
+      if (!life.last) life.last = ts;
+      if (ts - life.drawn >= LIFE_MS) {
+        life.clock += Math.min(ts - life.last, 100) / 1000;
+        life.last = life.drawn = ts;
+        world.life.update(life.clock);
+        dirty = true;
+      }
+    } else life.last = 0;
+    if (dirty) { dirty = false; draw(moved); }
+    if (tween || lifeRuns()) schedule();
   }
+  // Any interaction keeps the people alive (or wakes them); a hidden tab stops them, a shown one resumes
+  const poke = () => { life.active = performance.now(); if (lifeRuns()) schedule(); };
+  const onVisible = () => { if (!document.hidden) poke(); };
+  const pokeEvents = ["pointerdown", "pointermove", "keydown", "wheel"];
+  pokeEvents.forEach((ev) => window.addEventListener(ev, poke, { passive: true, capture: true }));
+  document.addEventListener("visibilitychange", onVisible);
   const animate = (ms, fn) => {
     if (reduced || ms <= 0) { fn(1); tween = null; request(); return; }
     tween = { ms, fn, start: 0 };
@@ -158,6 +191,7 @@ export async function createView3D(stage, raw, { reduced, names, onPick, onCamer
   aim(OVERVIEW);
   renderer.shadowMap.needsUpdate = true;
   resize();
+  poke();
 
   const setDaylight = (dark) => {
     hemi.intensity = dark ? day.hemi * 0.35 : day.hemi;
@@ -166,6 +200,13 @@ export async function createView3D(stage, raw, { reduced, names, onPick, onCamer
     scene.fog.color.copy(scene.background);
   };
   const showMarks = () => { pin.visible = foot.visible = outside() && !!selected; };
+  // Inside the lab the two students hold still poses (nothing loops while the visitor works): one at the
+  // bench, hands on the circuit; the other watching, who raises an arm when the lamp lights
+  function studentsPose(lit) {
+    lab.A.pose = POSES.computer(0); lab.A.pose.nod = 0.45; lab.A.pose.turn = 0;
+    lab.B.pose = POSES.talk(0, false); lab.B.pose.turn = -0.2;
+    if (lit) { lab.B.pose.shR = -2.6; lab.B.pose.elR = -0.2; lab.B.pose.nod = -0.15; }
+  }
 
   return {
     hasCamera: true,
@@ -192,6 +233,7 @@ export async function createView3D(stage, raw, { reduced, names, onPick, onCamer
       if (inside && !wasInside) {
         lab.put(lab.A, lab.spotA, Math.PI);
         lab.put(lab.B, lab.spotB, -Math.PI * 0.75);
+        studentsPose(false);
         setOpen(1);
         moveTo(INSIDE, 1300, false);
       }
@@ -200,6 +242,7 @@ export async function createView3D(stage, raw, { reduced, names, onPick, onCamer
         lab.setCircuit({});
         setOpen(0);
         moveTo(user, 1300);
+        poke(); // the people take up their life where they left it
       }
       canvas.style.cursor = inside ? "default" : "grab";
       request();
@@ -210,8 +253,11 @@ export async function createView3D(stage, raw, { reduced, names, onPick, onCamer
       lab.A.visible = view === "lab" || presence;
       lab.B.visible = view === "lab" || presence;
       lab.setCircuit({ wired: operatorChosen ? 1 : 0, leverOn: light ? 1 : 0, light: light ? 1 : 0 });
+      studentsPose(light);
       request();
     },
+    hasLife: !reduced,
+    setLifePaused(on) { life.paused = !!on; if (!on) poke(); },
     rotate(deg) { if (outside()) { user = clampRig({ ...cur, az: cur.az + deg }, g); moveTo(user, 450, false); } },
     zoom(f) { if (outside()) { user = clampRig({ ...cur, r: cur.r * f }, g); moveTo(user, 400, false); } },
     pan(right, forward) { if (outside()) { user = clampRig(panRig(cur, right * cur.r, forward * cur.r), g); moveTo(user, 300, false); } },
@@ -225,6 +271,8 @@ export async function createView3D(stage, raw, { reduced, names, onPick, onCamer
     },
     dispose() {
       if (frame) cancelAnimationFrame(frame);
+      pokeEvents.forEach((ev) => window.removeEventListener(ev, poke, { capture: true }));
+      document.removeEventListener("visibilitychange", onVisible);
       ro.disconnect();
       unbind();
       canvas.removeEventListener("pointerleave", leave);

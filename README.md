@@ -252,6 +252,48 @@ Expected costs: one WebGL context, about 230 draw objects and 22,000 triangles p
 change (a drag draws once per pointer event, at most once per frame). Frame time, load time, behaviour on
 phones and touch gestures on real devices were not measured or tried.
 
+## Campus v0.4: people and academic life (task 597)
+
+The 3D campus's people, shared by the home page's hero and the demo: `assets/js/campus-people.js`, used by
+`assets/js/campus-scene.js`.
+
+- Figures: stylized low-poly people with human proportions: a rounded head with hair (short, curly, bun,
+  long, hijab), glasses for some, a neck, a tapered torso, arms and legs in two parts with simple joints
+  (shoulders, elbows, hips, knees), hands and shoes. No faces: the camera is too far for them. Children,
+  young people, adults and seniors differ in proportions (head to body, legs, height), clothes and what they
+  do. What each person wears is data in `_build/campus.json` (`top`: tee, long, hoodie or jacket; `legs`:
+  trousers, shorts or skirt; `bottom`, a colour; `bag`), added to the existing fields, which the SVG campus
+  ignores.
+- Life: small scenes with a purpose, each at the place it belongs to: a visitor walking from the gate round
+  the plaza to the Welcome Hall and back; a student carrying books to the Library; a conversation at the
+  plaza, taking turns; someone reading on a plaza bench; a student with a laptop beside the Library;
+  two children planting at a raised bed with a mentor who explains and points; a project presented at the
+  Forum's screen, with people listening and applauding; a mentor and a student talking face to face in
+  front of the Mentoring Studio; an adult learner at a computer by the Skills Workshop; an expert showing a
+  tablet at the Consulting House. Animations: walking, standing, talking and listening, sitting, reading,
+  typing, crouching to plant, pointing, presenting, applauding. Nobody wanders at random.
+- 18 people outside and the 2 students of the lab; 16 outside on phones and modest computers. Who plays
+  each scene and when follows the seed (`?campus-seed=42`, on the home page and in the demo); someone who
+  appears twice wears another colour.
+- Cost: the figures are joints (plain Object3D, never drawn) and all their parts are drawn as seven
+  instanced meshes shared by everyone, with a colour per instance: seven draw calls for all the people.
+  They cast no real shadow (the sun's shadow map is static) but a soft contact shadow. Counted in node, the
+  whole scene goes from 226 draw objects and about 21,500 triangles (v0.3) to 142 draw objects and about
+  37,600 triangles (21,200 on modest devices). Not measured in a browser.
+- Home page: the people move with the tour's clock, so Pause, the campus leaving the screen and a hidden tab
+  stop them; the lab's two students act out the circuit as before, with the new figures.
+- Demo: the camera still moves only when the visitor moves it. The scene is drawn when something changes,
+  and now also while the people move, which they do only while the campus is shown (not inside the lab),
+  the tab is visible, the visitor has not paused them (the pause button in the camera group, or P), the
+  system does not ask for reduced motion, and the visitor did something in the last two minutes; then they
+  stop where they are until the next interaction. Their frames are drawn at most about 30 times a second.
+  Under reduced motion they keep one still frame and there is no pause button. Inside the lab the two
+  students hold still poses (one at the bench, one watching, who raises an arm when the lamp lights).
+- Check: `node _build/campus-life-check.mjs`: nobody walks through a building, a lamp, a bench or a tree
+  (except the bench someone reads on), every pose and instance matrix is finite, a seed gives the same
+  casting and frames, the modest version has fewer people, and the cost in draw calls and triangles.
+- The site's Three.js bundle is unchanged: `Matrix4`, which it does not export, is taken from an Object3D.
+
 ## Analytics, cookies and privacy
 
 Every page loads Google Analytics (G-19TCKCQLK7) in Google's consent mode: no Analytics cookie is

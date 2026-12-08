@@ -16,12 +16,20 @@
 // signs; pixel ratio and shadow size are limited, more so on phones and modest computers. None of this was
 // measured in a browser yet.
 //
+// v0.4 (task 597) gives the campus its people (assets/js/campus-people.js, shared with the demo): stylized
+// figures with human proportions and simple joints, and small scenes of academic life at the places they
+// belong to (arriving, a conversation at the plaza, reading, a laptop at the Library, children planting
+// with a mentor, a project presented at the Forum, mentoring, a computer at the Workshop, a consultation).
+// They move with the tour's own clock, so Pause, leaving the screen or hiding the tab stops them too; the
+// seed also chooses who plays each scene.
+//
 // It loads only when it can help: WebGL available, no prefers-reduced-motion, and the campus on screen.
 // Three.js (0.187.0, MIT) is served from this site: assets/vendor/three/, a bundle of only the classes used
 // here (_build/three/). Until it loads, and whenever it cannot, the SVG campus is what visitors see. The
 // campus data (spaces, paths, people, scenes) is the same JSON the SVG campus reads.
 
 import { buildCampus, rigPosition, mixRig, mulberry32, ease, smooth, lerp } from "./campus-scene.js";
+import { POSES } from "./campus-people.js";
 
 export { rigPosition, mixRig, mulberry32 };
 
@@ -149,7 +157,7 @@ async function start() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false; // drawn once, and again only while the lab's roof moves
-  const world = buildCampus(THREE, data, { modest });
+  const world = buildCampus(THREE, data, { modest, seed });
   const { scene, pickables, moveWalkers } = world;
   const { A, B, labDoor, spotA, spotB, put } = world.lab;
   const camera = new THREE.PerspectiveCamera(32, 860 / 573, 0.1, 200);
@@ -226,6 +234,7 @@ async function start() {
     moveWalkers(clock);
     let o = 0, light = 0, wired = 0, leverOn = 0;
     A.visible = B.visible = false;
+    A.pose = POSES.stand(clock); B.pose = POSES.stand(clock, 1.3);
     if (seg.lab) {
       if (segS >= LAB_END) { if (mode === "lab") setMode("tour"); queue = []; begin({ shot: "overview", dur: 6 }); return apply(0); }
       const [a, b, ph] = LAB.find(([x, y]) => segS >= x && segS < y);
@@ -243,17 +252,14 @@ async function start() {
           const ka = ease(Math.min(1, k * 1.15)), kb = ease(k);
           put(A, [lerp(labDoor[0], spotA[0], ka), lerp(labDoor[1], spotA[1], ka)], Math.atan2(spotA[0] - labDoor[0], spotA[1] - labDoor[1]));
           put(B, [lerp(labDoor[0] + 0.3, spotB[0], kb), lerp(labDoor[1] + 0.1, spotB[1], kb)], Math.atan2(spotB[0] - labDoor[0] - 0.3, spotB[1] - labDoor[1] - 0.1));
-          const s0 = k < 1 ? Math.sin(segS * 14) * 0.5 : 0;
-          [A, B].forEach((who) => { who.userData.legs[0].rotation.x = s0; who.userData.legs[1].rotation.x = -s0; });
-        } else [A, B].forEach((who) => who.userData.legs.forEach((l) => (l.rotation.x = 0)));
-        if (["wire", "switch", "light", "off"].includes(ph)) { put(A, spotA, Math.PI); put(B, spotB, -Math.PI * 0.75); }
-        A.userData.arm.rotation.x = 0;
-        B.userData.arm.rotation.x = 0;
-        B.position.y = 0.1;
-        if (ph === "wire") { wired = Math.min(1, k * 1.3); A.userData.arm.rotation.x = -0.9 * Math.sin(Math.min(1, k * 1.3) * Math.PI); }
+          if (k * 1.15 < 1) A.pose = POSES.walk(segS * 11);
+          if (k < 1) B.pose = POSES.walk(segS * 11 + 1.2);
+        }
+        if (["wire", "switch", "light", "off"].includes(ph)) { put(A, spotA, Math.PI); put(B, spotB, -Math.PI * 0.75); A.pose = POSES.computer(segS); A.pose.nod = 0.45; }
+        if (ph === "wire") { wired = Math.min(1, k * 1.3); A.pose.shL = -0.6 - 0.5 * Math.sin(Math.min(1, k * 1.3) * Math.PI); A.pose.elL = -0.7; }
         if (["switch", "light", "off"].includes(ph)) wired = 1;
-        if (ph === "switch") { leverOn = Math.min(1, k * 1.6); A.userData.arm.rotation.x = -1.1 * Math.sin(Math.min(1, k * 1.6) * Math.PI); light = k > 0.6 ? (k - 0.6) / 0.4 : 0; }
-        if (ph === "light") { leverOn = 1; light = 1; B.userData.arm.rotation.x = -2.6 * Math.sin(Math.min(1, k * 2) * Math.PI); B.position.y = 0.1 + Math.max(0, Math.sin(k * Math.PI * 4)) * 0.06; }
+        if (ph === "switch") { leverOn = Math.min(1, k * 1.6); A.pose.shR = -0.6 - 0.6 * Math.sin(Math.min(1, k * 1.6) * Math.PI); A.pose.elR = -0.5; light = k > 0.6 ? (k - 0.6) / 0.4 : 0; }
+        if (ph === "light") { leverOn = 1; light = 1; B.pose.shR = -2.7 * Math.sin(Math.min(1, k * 2) * Math.PI); B.pose.elR = -0.2; put(B, spotB, -Math.PI * 0.75, 0.1 + Math.max(0, Math.sin(k * Math.PI * 4)) * 0.06); }
         if (ph === "off") { leverOn = 1 - k; light = 1 - k; }
       }
     } else {
@@ -266,6 +272,7 @@ async function start() {
     }
     world.lab.setCircuit({ wired, leverOn, light });
     if (world.lab.setOpen(o)) renderer.shadowMap.needsUpdate = true;
+    world.flush();
   }
 
   // ---------------------------------------------------------------- the loop, only when it can be seen

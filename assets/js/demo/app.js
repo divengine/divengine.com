@@ -12,7 +12,9 @@
 //   rules     rules.js: how an answer is checked; session.js: where the visitor is and what they did
 //   views     view3d.js / view2d.js, same interface; camera.js (limits and gestures); minimap.js
 //   shell     app.js (this file): the HUD, the panel, the keys, wired to the session and the view
-// One renderer at most, drawing only when something changes; it is freed when the page is left.
+// One renderer at most, drawing only when something changes; it is freed when the page is left. Since
+// task 597 the people on the campus go about their academic life (campus-people.js); "Pause" in the
+// camera group (or P) stops them, and they never move under reduced motion.
 // Nothing is stored or sent: closing or reloading the tab starts again.
 import { createMockAdapter } from "./adapter.js";
 import { createSession } from "./session.js";
@@ -26,6 +28,8 @@ const session = createSession(adapter, catalog);
 const space = (id) => catalog.spaces.find((s) => s.id === id);
 const activity = (id) => catalog.activities[id];
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Who plays each scene of the campus's life, and when, follows a seed: ?campus-seed=42 replays it
+const seed = Number(new URLSearchParams(location.search).get("campus-seed")) || Date.now() % 100000;
 
 const root = $("demo"), world = $("demo-world"), stage = $("demo-stage"), panelBox = $("demo-panel"), panel = $("demo-panel-body");
 const places = $("demo-places"), placesToggle = $("demo-places-toggle"), cameraBar = $("demo-camera"), minimapBox = $("demo-minimap");
@@ -56,7 +60,7 @@ if (webgl()) {
   try {
     const { createView3D } = await import("./view3d.js");
     stage.innerHTML = "";
-    view = await createView3D(stage, raw, { reduced, names, onPick: (id) => choosePlace(id), onCamera: (rig) => minimap && minimap.update(rig) });
+    view = await createView3D(stage, raw, { reduced, names, seed, onPick: (id) => choosePlace(id), onCamera: (rig) => minimap && minimap.update(rig) });
     console.info("[demo] 3D view");
   } catch (e) {
     console.error("[demo] the 3D view could not start; using the 2D view.", e);
@@ -73,6 +77,17 @@ if (view.hasCamera) {
   minimap = createMinimap(minimapBox, raw.campus, catalog.spaces, { onPick: (id) => choosePlace(id), onPan: (x, z) => view.panTo(x, z) });
   minimapBox.hidden = false;
   stage.tabIndex = 0; // the map takes the camera keys when it has the focus
+}
+// The people's life: a real pause where there is life to pause (3D, without reduced motion)
+const lifeButton = cameraBar.querySelector('[data-cam="life"]');
+lifeButton.hidden = !view.hasLife;
+function setLifePaused(on) {
+  view.setLifePaused(on);
+  lifeButton.setAttribute("aria-pressed", String(on));
+  lifeButton.setAttribute("aria-label", on ? "Resume the people on the campus" : "Pause the people on the campus");
+  lifeButton.title = on ? "Resume the people (P)" : "Pause the people (P)";
+  lifeButton.querySelector(".demo-icon-pause").style.display = on ? "none" : "";
+  lifeButton.querySelector(".demo-icon-play").style.display = on ? "" : "none";
 }
 root.classList.add(view.hasCamera ? "has-3d" : "has-2d");
 window.addEventListener("pagehide", () => { view && view.dispose(); minimap && minimap.dispose(); });
@@ -303,6 +318,7 @@ const camera = {
   up: () => view.pan(0, STEP), down: () => view.pan(0, -STEP), left: () => view.pan(-STEP, 0), right: () => view.pan(STEP, 0),
   "turn-left": () => view.rotate(-30), "turn-right": () => view.rotate(30), in: () => view.zoom(0.8), out: () => view.zoom(1.25),
   overview: () => { session.clearSelection(); view.resetView(); },
+  life: () => { if (view.hasLife) setLifePaused(lifeButton.getAttribute("aria-pressed") !== "true"); },
 };
 cameraBar.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) camera[b.dataset.cam]?.(); });
 $("demo-nav-campus").addEventListener("click", () => { openDrawer(null); toCampus(); });
@@ -312,7 +328,7 @@ helpDlg.addEventListener("click", (e) => { if (e.target.closest("button")) helpD
 
 // Keys: Escape closes the drawer; the camera keys work on the map, or when nothing else has the focus,
 // and never inside a form control, a panel or a window (their own keys come first).
-const KEYS = { ArrowUp: "up", w: "up", ArrowDown: "down", s: "down", ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right", q: "turn-left", e: "turn-right", "+": "in", "=": "in", "-": "out", _: "out", Home: "overview", 0: "overview" };
+const KEYS = { ArrowUp: "up", w: "up", ArrowDown: "down", s: "down", ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right", q: "turn-left", e: "turn-right", "+": "in", "=": "in", "-": "out", _: "out", Home: "overview", 0: "overview", p: "life" };
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && (!places.hidden || !journal.hidden) && !helpDlg.open) { openDrawer(null); e.preventDefault(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || helpDlg.open) return;
